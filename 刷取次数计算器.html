@@ -976,6 +976,27 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 .bmgrid{max-height:min(52vh, 470px);}
 .bqdates{font-size:11.5px; color:var(--muted); margin:10px 0 0; line-height:1.95;}
 .bqdates b{color:var(--fg); font-weight:700;}
+/* ===== 素材交换券：独立页 ===== */
+#voucherSection .vsum{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;margin:2px 0 14px;font-size:13px;line-height:1.7}
+#voucherSection .vsum b{color:#c9a227;font-size:15px}
+#voucherSection .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+#voucherSection .vmonth{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 12px 6px;background:rgba(128,128,128,.05)}
+#voucherSection .vmonth.cur{border-color:#c9a227;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
+#voucherSection .vmonth.past{opacity:.6}
+#voucherSection .vmhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+#voucherSection .vmhead b{font-size:15px}
+#voucherSection .vtag{font-size:11px;padding:1px 6px;border-radius:9px;background:#c9a227;color:#fff}
+#voucherSection .vmonth.past .vtag{background:#888}
+#voucherSection .vmbar{margin-left:auto;font-size:12px;opacity:.8;white-space:nowrap}
+#voucherSection .vmbar b{color:#c9a227;font-size:13px}
+#voucherSection .vmsub{display:block;font-size:12px;opacity:.65;margin-bottom:6px}
+#voucherSection .vrow{display:grid;grid-template-columns:1fr auto 76px;gap:8px;align-items:center;padding:3px 0;border-top:1px dashed rgba(128,128,128,.18)}
+#voucherSection .vmat{font-size:14px}
+#voucherSection .vrow.on .vmat{color:#c9a227;font-weight:600}
+#voucherSection .vrem{font-size:12px;opacity:.65;white-space:nowrap}
+#voucherSection .vrem.neg{color:#e05555;opacity:1}
+#voucherSection .vnum{width:76px;text-align:right;padding:3px 6px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px}
+#voucherSection .vnum:focus{outline:none;border-color:#c9a227}
 </style>
 </head>
 <body>
@@ -1021,6 +1042,7 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 
   <div class="theme-swipes" id="themeSwipes">
     <button class="swipe-toggle" onclick="openBarter()" title="材料置换：天使的巴扎・以物易物，按日历查看每日配方与定向查询">材料置换</button>
+    <button class="swipe-toggle" onclick="openVoucher()" title="素材交换券：按国服月份排每月 5 选 1 的兑换天数，改完立即并入剩余">素材交换券</button>
     <span class="swipe-right">
     <button class="swipe-toggle" onclick="toggleSwipes()" title="展开/收起白天·夜晚强调色预览">文字配色修改</button>
     <span class="swipe-wrap">
@@ -1167,6 +1189,28 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
     掉率旁按钮可切换 AP 效率（= 40AP ÷ 掉率，即在此柱刷 1 个该材料所需AP）；填库存与需求后看各材料需刷次数与"剩余"（剩余 = 库存 + 刷取次数×掉率），刷取次数可手动修改或用 ↺ 清零；点击需刷数字可直接填入刷取次数；库存/需求/需刷/剩余列可点击排序。材料 AP 价值来自 fgo.wiki（2026-08）。
   </footer>
 </div>
+
+  <div class="bpage" id="voucherSection" style="display:none">
+    <div class="bhead">
+      <div class="bttl">素材交换券<span class="bver" id="voucherVer">v1.0</span></div>
+      <p class="bsub">每月 5 选 1｜每日签到+日常共 4 张，天数 = 当月领取天数（一个月最多 = 当月天数）<br>
+        月份按<b>国服</b>排，括号里写明对应的<b>日服池</b>：国服晚一年，日服 2025-12 的池子就是国服 2026-12 能换的 5 种。<br>
+        改完立刻并入「剩余」，不用重导数据；「剩余」列就是当前的最终剩余（含券与置换）。</p>
+    </div>
+    <div class="theme-swipes bbackrow">
+      <button class="swipe-toggle" onclick="closeVoucher()" title="回到刷取次数计算器主页">← 返回刷取计算器</button>
+      <span class="bplanbtns">
+        <button class="swipe-toggle" onclick="vPlanExport()" title="把当前券规划导出成 .json 备份/分享">导出券方案</button>
+        <button class="swipe-toggle" onclick="document.getElementById('vPlanFile').click()" title="从导出的 .json 恢复券规划">导入券方案</button>
+      </span>
+      <input type="file" id="vPlanFile" accept=".json,application/json" style="display:none" onchange="vPlanImport(this)">
+    </div>
+    <div class="card">
+      <div class="vsum" id="voucherSummary">—</div>
+      <div class="vgrid" id="voucherMonths"></div>
+      <div class="bnote">口径提示：券的月份在 Chaldea 里是<b>日服时间轴</b>，国服比日服晚一年，所以这里按国服月份展示、内部写回日服月份，和 Chaldea 的 plan.tickets 完全兼容。</div>
+    </div>
+  </div>
 
   <div class="bpage" id="barterSection" style="display:none">
     <div class="bhead">
@@ -1980,7 +2024,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.52";
+const VERSION = "1.10.53";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -2836,7 +2880,7 @@ const EXCHANGE_VOUCHER = {
   "2026-09": ["鳞粉","冰块","提灯","毒针","不忘灰"],
   "2026-10": ["蛇眼","太阳皮","勋章","龙之牙","凶骨"],
   "2026-11": ["羽毛","银冠","极光钢","残渣","愚者之锁"],
-  "2026-12": ["冰块","勋章","小刀","小钟","宵泣之铁桩"],
+  "2026-12": ["冰块","书页","无间齿轮","小刀","火药"], // 日服 2026-12（2026-11-30 官方）：永遠結氷/禁断の頁/無間の歯車/黒曜鋭刃/励振火薬
   "2027-01": ["羽毛","透镜","银冠","髓液","凶骨"],
   "2027-02": ["鳞粉","极光钢","书页","不忘灰","英雄之证"],
   "2027-03": ["神脉灵子","追忆的贝壳","无间齿轮","残渣","愚者之锁"],
@@ -5980,6 +6024,16 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.53", date: "2026-12-01",
+    add: [
+      "素材交换券独立页：按国服月份列出每月 5 个可换材料，填「天数」就能随时调整，改完立即并入剩余；可导出/导入券方案",
+      "券页同时档出「日服池」月份与每个材料的当前剩余，排券时不用来回翻主表"
+    ],
+    opt: [
+      "同步日服 2026-12 券池（官方 11-30 公布）：永远结冰 / 禁断之页 / 无间齿轮 / 黑曜锐刃 / 励振火药；国服 2026-12 仍是日服 2025-12 的池子（冰块/勋章/小刀/小钟/宵泣之铁桩），未变"
+    ],
+    fix: []
+  },
   { v: "1.10.52", date: "2026-11-27",
     add: [
       "活动规划方案可以携带「券规划」（与 Chaldea plan.tickets 同构）：导入方案即覆盖券的月度兑换，不用重导 Chaldea 数据，也不会重置库存"
@@ -6309,6 +6363,213 @@ function bRowsOfDate(d){
 }
 function bMonths(){ return Array.from(new Set(BARTER_DATES.map(d => d.slice(0, 7)))); }
 var _barterHidden = null;
+/* ===== 素材交换券：独立页（国服月份 ↔ 日服池，随改随算） =====
+   券口径：每月 5 选 1，每日签到+日常共 4 张；「天数」= 当月兑换该材料的天数。
+   Chaldea 的 plan.tickets 用日服月份（国服 = 日服 + 1 年），本页按国服月份展示，
+   内部仍写回日服月份 key，所以与 Chaldea 导入导出的券规划完全互通。 */
+function vJpOf(cnMonth){
+  const p = String(cnMonth).split("-").map(Number);
+  return (p[0] - 1) + "-" + String(p[1]).padStart(2, "0");
+}
+function vKeyOf(cnMonth){ return vJpOf(cnMonth).replace("-", ""); }
+function vPoolOf(cnMonth){ return EXCHANGE_VOUCHER[vJpOf(cnMonth)] || null; }
+function vCountsOf(cnMonth){
+  const rec = importedTickets && importedTickets[vKeyOf(cnMonth)];
+  const c = rec && Array.isArray(rec.counts) ? rec.counts.slice(0, 5) : [];
+  while (c.length < 5) c.push(0);
+  return c.map(n => Math.max(0, parseInt(n, 10) || 0));
+}
+function vCnMonths(){
+  const set = {};
+  Object.keys(importedTickets || {}).forEach(k => {
+    if (!/^\d{6}$/.test(k)) return;
+    const jp = k.slice(0, 4) + "-" + k.slice(4);
+    if (!EXCHANGE_VOUCHER[jp]) return;
+    set[(parseInt(k.slice(0, 4), 10) + 1) + "-" + k.slice(4)] = 1;
+  });
+  if (!Object.keys(set).length) {
+    const now = new Date();
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      set[d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")] = 1;
+    }
+  }
+  // 过去的月份只在有兑换记录时保留（否则整屏都是空的过期月）
+  const nowCN = (function(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })();
+  return Object.keys(set).sort().filter(cm => cm >= nowCN || vCountsOf(cm).some(n => n > 0));
+}
+function vMatRow(k){
+  // 用 matSrc 找材料的真实来源行（普通材料在表里、柱子材料在 DUNGEONS 里，列位不同）
+  const s = matSrc(k);
+  if (!s) return null;
+  const act = s.m[s.inv === 4 ? 6 : 3] || 0;
+  return [k, s.m[s.inv] || 0, s.m[s.need] || 0, act];
+}
+function vRem(k){ const row = vMatRow(k); return row ? remOf(row) : null; }
+function vSave(){
+  try { localStorage.setItem("fgo_tickets_v1", JSON.stringify(importedTickets || {})); } catch (e) {}
+  EXCH_CACHE = null;
+  try { recompute(); } catch (e) {}
+}
+function vSetDay(cnMonth, idx, val){
+  const dmax = monthDays(cnMonth);
+  const pool = vPoolOf(cnMonth) || [];
+  const cur = vCountsOf(cnMonth);
+  const v = Math.max(0, Math.min(dmax, parseInt(val, 10) || 0));
+  const before = cur[idx] || 0;
+  cur[idx] = v;
+  // 同一个月一天只能给一种材料：超出当月天数时，从「其他材料里排得最多的」开始挪天数过来
+  let over = cur.reduce((a, b) => a + b, 0) - dmax;
+  const took = [];
+  if (over > 0) {
+    const order = cur.map((n, i) => [n, i]).filter(x => x[1] !== idx && x[0] > 0).sort((a, b) => b[0] - a[0]);
+    for (const pair of order) {
+      if (over <= 0) break;
+      const take = Math.min(pair[0], over);
+      cur[pair[1]] = pair[0] - take;
+      over -= take;
+      took.push(dispName(pool[pair[1]] || "?") + " " + take + " 天");
+    }
+  }
+  const k = vKeyOf(cnMonth);
+  importedTickets = importedTickets || {};
+  if (cur.every(n => !n)) delete importedTickets[k];
+  else importedTickets[k] = { counts: cur };
+  vSave();
+  vRender();
+  if (took.length) {
+    showToast("国服 " + cnMonth + " 只有 " + dmax + " 天：从 " + took.join("、") + " 挪给了" + dispName(pool[idx] || "?") + "（" + before + " → " + v + " 天）");
+  }
+}
+function vClearMonth(cnMonth){
+  const k = vKeyOf(cnMonth);
+  if (importedTickets) delete importedTickets[k];
+  vSave();
+  vRender();
+}
+function vRender(){
+  const box = document.getElementById("voucherMonths");
+  const sum = document.getElementById("voucherSummary");
+  if (!box) return;
+  const months = vCnMonths();
+  const nowCN = (function(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); })();
+  let html = "", totDays = 0;
+  const per = {};
+  months.forEach(cm => {
+    const pool = vPoolOf(cm);
+    const counts = vCountsOf(cm);
+    const dmax = monthDays(cm);
+    const used = counts.reduce((a, b) => a + b, 0);
+    totDays += used;
+    const cls = cm === nowCN ? "cur" : (cm < nowCN ? "past" : "");
+    html += '<div class="vmonth ' + cls + '">'
+      + '<div class="vmhead"><b>国服 ' + cm + '</b>'
+      + (cm === nowCN ? '<span class="vtag">本月</span>' : (cm < nowCN ? '<span class="vtag">已过期</span>' : ''))
+      + '<span class="vmbar">已排 <b>' + used + '</b>/' + dmax + ' 天 · ' + (used * 4) + ' 张</span></div>'
+      + '<span class="vmsub">日服池 ' + vJpOf(cm) + (pool ? '' : '（页面没有这个月的池子，换不了）') + '</span>';
+    if (pool) {
+      pool.forEach((mat, i) => {
+        const n = counts[i] || 0;
+        const rem = vRem(mat);
+        if (n > 0) per[mat] = (per[mat] || 0) + n;
+        html += '<div class="vrow' + (n > 0 ? ' on' : '') + '">'
+          + '<span class="vmat">' + dispName(mat) + '</span>'
+          + '<span class="vrem' + (rem != null && rem < 0 ? ' neg' : '') + '">剩余 ' + (rem == null ? '—' : rem) + '</span>'
+          + '<input class="vnum" type="number" min="0" max="' + dmax + '" value="' + n + '" '
+          + 'onchange="vSetDay(\'' + cm + '\',' + i + ',this.value)" title="填 0～' + dmax + ' 天（每天 4 张）">'
+          + '</div>';
+      });
+    }
+    html += '</div>';
+  });
+  box.innerHTML = html;
+  const mats = Object.keys(per).sort((a, b) => per[b] - per[a]);
+  if (sum) {
+    sum.innerHTML = '共 <b>' + months.length + '</b> 个月 · 已排 <b>' + totDays + '</b> 天 · 合计 <b>' + (totDays * 4) + '</b> 张券'
+      + (mats.length ? '<span>　｜　' + mats.map(m => dispName(m) + ' ' + per[m] + ' 天 / ' + (per[m] * 4) + ' 个').join('，') + '</span>'
+                      : '<span>　｜　还没排任何兑换</span>');
+  }
+}
+function vTip(msg, title){
+  openModal('<h3 class="fb-h">' + (title || "素材交换券") + '</h3><p class="fb-tip">' + msg + '</p>'
+    + '<button class="mclose" onclick="closeModal()">知道了</button>');
+}
+function vPlanExport(){
+  const data = { app: "fgo-voucher-plan", ver: 1, exportedAt: (new Date()).toISOString(), tickets: importedTickets || {} };
+  const txt = JSON.stringify(data, null, 2);
+  const d = new Date();
+  const name = "素材交换券方案_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
+  let ok = false;
+  try {
+    const blob = new Blob([txt], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); ok = true;
+    setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch (e) {} try { a.remove(); } catch (e) {} }, 1500);
+  } catch (e) { ok = false; }
+  if (!ok) openModal('<h3 class="fb-h">导出券方案</h3><p class="fb-tip">浏览器拦住了下载，把下面这段复制出来存成 <b>' + name + '</b> 即可导入。</p>'
+    + '<textarea class="bplan-ta" readonly>' + txt.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</textarea>'
+    + '<button class="mclose" onclick="closeModal()">关闭</button>');
+}
+function vPlanImport(input){
+  const f = input.files && input.files[0];
+  input.value = "";
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    let o = null;
+    try { o = JSON.parse(rd.result); } catch (e) { vTip("这个文件不是合法的 JSON。", "导入券方案"); return; }
+    const tk = o && o.tickets;
+    if (!tk || typeof tk !== "object") { vTip("文件里没有券规划（缺少 tickets 字段）。", "导入券方案"); return; }
+    const clean = {}; let bad = 0;
+    Object.keys(tk).forEach(k => {
+      if (!/^\d{6}$/.test(k)) { bad++; return; }
+      const arr = tk[k] && tk[k].counts;
+      if (!Array.isArray(arr)) { bad++; return; }
+      const c = arr.slice(0, 5).map(n => Math.max(0, parseInt(n, 10) || 0));
+      while (c.length < 5) c.push(0);
+      if (c.every(n => !n)) return;
+      clean[k] = { counts: c };
+    });
+    importedTickets = clean;
+    vSave();
+    vRender();
+    vTip("已导入 <b>" + Object.keys(clean).length + "</b> 个月的券规划，剩余已按新券重算"
+      + (bad ? "；跳过 " + bad + " 条无效记录" : "") + "。", "导入券方案");
+  };
+  rd.readAsText(f, "utf-8");
+}
+var _voucherHidden = null;
+function openVoucher(){
+  const sec = document.getElementById("voucherSection");
+  if (!sec) return;
+  if (!_voucherHidden){
+    _voucherHidden = [];
+    Array.prototype.forEach.call(document.body.children, function(el){
+      if (el === sec) return;
+      const tag = el.tagName;
+      if (tag === "SCRIPT" || tag === "STYLE" || tag === "LINK") return;
+      if (el.style.display !== "none") { _voucherHidden.push([el, el.style.display]); el.style.display = "none"; }
+    });
+  }
+  sec.style.display = "";
+  vRender();
+  try { localStorage.setItem("fgo_voucher_page", "1"); } catch (e) {}
+  try { history.replaceState(null, "", "#voucher"); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+function closeVoucher(){
+  const sec = document.getElementById("voucherSection");
+  if (sec) sec.style.display = "none";
+  if (_voucherHidden){
+    _voucherHidden.forEach(function(pair){ pair[0].style.display = pair[1]; });
+    _voucherHidden = null;
+  }
+  try { localStorage.removeItem("fgo_voucher_page"); } catch (e) {}
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  window.scrollTo(0, 0);
+}
+
 function openBarter(){
   const sec = document.getElementById("barterSection");
   if (!sec) return;
@@ -7253,6 +7514,7 @@ _initDone = true; // 数据恢复完成，此后自动保存才允许落盘
 // 上次若停在「材料置换」整页，刷新后直接回到该页（返回按钮会清掉标记与 #barter）
 try {
   if (location.hash === "#barter" || localStorage.getItem("fgo_barter_page") === "1") openBarter();
+  else if (location.hash === "#voucher" || localStorage.getItem("fgo_voucher_page") === "1") openVoucher();
 } catch(e){}
 document.getElementById("userLvl").addEventListener("input", () => {
   updateAppleInfo();
