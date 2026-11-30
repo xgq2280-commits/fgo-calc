@@ -1055,7 +1055,7 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 #voucherSection .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
 #voucherSection .vmonth{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 12px 8px;background:rgba(128,128,128,.05)}
 #voucherSection .vmonth.cur{border-color:#c9a227;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
-/* 2026 新年兑换券：跨年特别券，淡红底区分 */
+/* 2027 新年兑换券：跨年特别券，淡红底区分 */
 #voucherSection .vmonth.ny{border-color:rgba(226,106,116,.62);background:color-mix(in srgb,#e2687a 12%,var(--panel2))}
 #voucherSection .vmonth.ny .vnytag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#ffc7cd;background:rgba(226,106,116,.26);border:1px solid rgba(226,106,116,.6);vertical-align:2px}
 html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,106,116,.16)}
@@ -2564,7 +2564,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.69";
+const VERSION = "1.10.70";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3433,13 +3433,16 @@ const EXCHANGE_VOUCHER = {
   "2027-10": ["蛇眼","太阳皮","勋章","龙之牙","凶骨"],
   "2027-11": ["羽毛","银冠","极光钢","残渣","愚者之锁"]
 };
-// ===== 2026 新年兑换券（跨年特别券）=====
-// 官方公告：1 张换 1 个，5 种材料合计最多 15 次（不按天算、没有月份网格）
+// ===== 2027 新年兑换券（跨年特别券）=====
+// 日服 2026 お正月（任务 2026-01-01～01-03，活动至 01-14）：券 15 张（每天 3+1+1），
+// 池 = 蛮神の心臓 / 戦馬の幼角 / 原初の産毛 / 黄金釜 / 月光核，1 张换 1 个、每种上限 15 次，
+// 使用期限 2026-01-31 23:59。国服晚一年 → 本页记作「2027 新年兑换券」，落在国服 2027-01。
+// 旧数据键 fgo_ny2026_v1 是早期照国服 2026 公告抄的错池（奇奇神酒/九十九镜/金蛋/煌星/鬼灯），这里换键不读它。
 const NY_TICKET = {
-  name: "2026 新年兑换券",
-  pool: ["奇奇神酒", "九十九镜", "金蛋", "煌星", "鬼灯"],
+  name: "2027 新年兑换券",
+  pool: ["蛮神心脏", "马角", "胎毛", "黄金釜", "月光核"],
   cap: 15,
-  store: "fgo_ny2026_v1"
+  store: "fgo_ny2027_v1"
 };
 let nyUnitsCache = null;
 function nyUnits(){
@@ -3470,7 +3473,7 @@ function nySet(idx, val){
   units[idx] = v;
   nyStore(units);
   vRender();
-  if (clipped) showToast("2026 新年兑换券合计上限 " + NY_TICKET.cap + " 张；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
+  if (clipped) showToast(NY_TICKET.name + "合计上限 " + NY_TICKET.cap + " 张；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
 }
 function nyClear(){ nyStore([0, 0, 0, 0, 0]); vRender(); }
 
@@ -6668,6 +6671,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.70", date: "2026-12-01",
+    add: [],
+    opt: [
+      "新年兑换券的材料池改成日服 2026 お正月（国服 2027-01）的真实池子：蛮神心脏 / 战马的幼角 / 起源的胎毛 / 黄金釜 / 月光核，1 张换 1 个、每种上限 15 次"
+    ],
+    fix: [
+      "修复：新年兑换券标的是「2026 年」、池子却是日服 2025 年新年券（奇奇神酒 / 九十九镜 / 真理之卵 / 煌星碎片 / 鬼炎鬼灯），会把券算到错误的材料上。日服 2026 年新年券对应国服 2027-01，卡片已改名「2027 新年兑换券」；旧存档键 fgo_ny2026_v1 不再读取，之前按错池排的数字不会带进来"
+    ]
+  },
   { v: "1.10.69", date: "2026-12-01",
     add: [],
     opt: [
@@ -7201,7 +7213,7 @@ function nyCardHTML(){
       + '</div>';
   });
   return '<div class="vmonth ny">'
-    + '<div class="vmhead"><b>2026 新年兑换券</b><span class="vnytag">跨年</span>'
+    + '<div class="vmhead"><b>' + NY_TICKET.name + '</b><span class="vnytag">跨年</span>'
     + '<span class="vmbar">已排 <b>' + used + '</b>/' + NY_TICKET.cap + ' 张</span></div>'
     + '<span class="vmsub">跨年特别券 · 1 张换 1 个 · 五种材料合计上限 ' + NY_TICKET.cap + ' 张</span>'
     + '<div class="vcols">' + cols + '</div>'
@@ -7236,7 +7248,7 @@ function nyQtyRender(){
     + '<button class="vq-minmax" onclick="nyQtyMax()" title="填满剩余额度">MAX</button>'
     + '</div>'
     + '<div class="vq-days">= ' + d.n + ' 个<span class="vq-tip">（新年券 1 张换 1 个，没有按天选）</span></div>'
-    + '<div class="vq-note">2026 新年兑换券：五种材料合计上限 ' + NY_TICKET.cap + ' 张'
+    + '<div class="vq-note">' + NY_TICKET.name + '：五种材料合计上限 ' + NY_TICKET.cap + ' 张'
     + (d.others ? '（其他材料已占 ' + d.others + ' 张，这里最多 ' + d.room + ' 张）' : "") + "</div>"
     + "</div>"
     + '<button class="cdedit-x" title="关闭" onclick="closeModal()">✕</button>',
@@ -7318,7 +7330,7 @@ function vTip(msg, title){
     + '<button class="mclose" onclick="closeModal()">知道了</button>');
 }
 function vPlanExport(){
-  const data = { app: "fgo-voucher-plan", ver: 3, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）；ny=2026新年券（1 张 = 1 个，上限 15）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {}, ny: nyUnits() };
+  const data = { app: "fgo-voucher-plan", ver: 3, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）；ny=2027新年券（1 张 = 1 个，上限 15）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {}, ny: nyUnits() };
   const txt = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = "素材交换券方案_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
