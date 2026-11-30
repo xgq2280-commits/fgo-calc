@@ -3362,6 +3362,15 @@ let lastRecog = {}; // 最近一次识别结果（确认回填时读取剩余等
 // ===== Chaldea 数据文件导入 =====
 // 材料 key -> Chaldea item id（Atlas Academy CN 道具表，国服译名差异已处理：凶骨=祸骨、杀职阶=暗、遗灵箱=遗灵盒）
 const CHALDEA_ITEM_ID = {"不忘灰": 6552, "九十九镜": 6540, "书页": 6511, "八连双晶": 6515, "冰块": 6535, "凶骨": 6516, "剑之秘石": 6201, "剑之辉石": 6001, "剑之魔石": 6101, "勋章": 6524, "咒兽胆石": 6529, "圣水": 6562, "太阳皮": 6553, "奇奇神酒": 6531, "宵泣之铁桩": 6533, "封魔灯": 6523, "小刀": 6554, "小剑": 6551, "小钟": 6549, "弓之秘石": 6202, "弓之辉石": 6002, "弓之魔石": 6102, "愚者之锁": 6522, "戒指": 6537, "提灯": 6508, "收光体": 6556, "无间齿轮": 6510, "月光核": 6560, "术之秘石": 6205, "术之辉石": 6005, "术之魔石": 6105, "杀之秘石": 6206, "杀之辉石": 6006, "杀之魔石": 6106, "极光钢": 6536, "枪之秘石": 6203, "枪之辉石": 6003, "枪之魔石": 6103, "枯淡勾玉": 6532, "树根": 6518, "核心": 6539, "核桃": 6502, "樱桃": 6546, "残渣": 6555, "毒针": 6527, "混沌爪": 6507, "火药": 6534, "煌星": 6544, "狂之秘石": 6207, "狂之辉石": 6007, "狂之魔石": 6107, "生命体": 6514, "甲虫像": 6525, "白银果实": 101, "神脉灵子": 6545, "箭头": 6541, "线球": 6547, "终之花": 6557, "羽毛": 6501, "胎毛": 6528, "英雄之证": 6503, "蛇眼": 6509, "蛮神心脏": 6517, "血泪": 6520, "赤铜果实": 102, "追忆的贝壳": 6526, "透镜": 6561, "遗灵箱": 6563, "量子": 1, "金蛋": 6542, "铃铛": 6538, "银冠": 6543, "青铜果实": 104, "马角": 6519, "马蹄铁": 6513, "骑之秘石": 6204, "骑之辉石": 6004, "骑之魔石": 6104, "髓液": 6530, "鬼灯": 6548, "魔方体": 6559, "鳞粉": 6550, "黄金果实": 100, "黄金釜": 6558, "黑兽脂": 6521, "黑灰": 6505, "龙之牙": 6512, "龙之逆鳞": 6506, "兽之足迹〔Saber〕": 2101, "兽之足迹〔Archer〕": 2102, "兽之足迹〔Lancer〕": 2103, "兽之足迹〔Rider〕": 2104, "兽之足迹〔Caster〕": 2105, "兽之足迹〔Assassin〕": 2106, "兽之足迹〔Berserker〕": 2107, "兽之足迹〔EXTRAⅠ〕": 2108, "兽之足迹〔EXTRAⅡ〕": 2109, "兽之足迹": 2000, "终局之芙芙": 9570500, "原初之芙芙": 9670500, "剑之银棋": 7001, "弓之银棋": 7002, "枪之银棋": 7003, "骑之银棋": 7004, "术之银棋": 7005, "杀之银棋": 7006, "狂之银棋": 7007, "剑之金像": 7101, "弓之金像": 7102, "枪之金像": 7103, "骑之金像": 7104, "术之金像": 7105, "杀之金像": 7106, "狂之金像": 7107, "创生的真珠": 6564, "黎明琥珀": 6565, "传承结晶": 6999, "睿智的业火": 9770500, "睿智的猛火": 9770400, "星冠的结晶〔Caster〕": 59, "星冠的结晶〔Saber〕": 55, "星冠的结晶〔Archer〕": 56, "星冠的结晶〔Lancer〕": 57, "星冠的结晶〔Rider〕": 58, "星冠的结晶〔Assassin〕": 60, "星冠的结晶〔Berserker〕": 61, "星冠的结晶〔EXTRAⅠ〕": 62, "星冠的结晶〔EXTRAⅡ〕": 63, "魔芒石": 94151101, "圣杯": 7999};
+// Chaldea 无法表达的「手工占位」：2026 新年兑换券在 Chaldea 没有对应规划，
+// 用户曾在事件 80597 里手工加 15 个黄金釜（itemId 6558）代替。
+// 网页已自带新年券（NY_TICKET），这里把该条忽略，避免与券重复计入活动获取。
+const CHALDEA_IGNORE_CUSTOM = { "80597": { "6558": 15 } };
+function ignoredCustomQty(eid, iid, n){
+  const g = CHALDEA_IGNORE_CUSTOM[eid];
+  if (!g || !g[iid]) return 0;
+  return Math.min(n, g[iid]);
+}
 const ID2KEY = {};
 Object.entries(CHALDEA_ITEM_ID).forEach(([k, v]) => { ID2KEY[v] = k; });
 
@@ -3848,7 +3857,7 @@ function calcPlanAct(limitEvents){
       });
     }
     const ci = v.customItems || {};
-    Object.entries(ci).forEach(([iid, n]) => add(iid, n));
+    Object.entries(ci).forEach(([iid, n]) => add(iid, n - ignoredCustomQty(id, iid, n)));
     // 额外素材（extraItems）：{ 月份/分组: { itemId: count } }，与自定义掉落同样计入活动获取
     const ei = v.extraItems || {};
     Object.entries(ei).forEach(([, grp]) => {
@@ -3926,7 +3935,8 @@ function onChaldeaFile(ev){
         const mats = {};
         Object.entries(ci).forEach(([iid, n]) => {
           const k = ID2KEY[iid];
-          if (k && n > 0) mats[k] = (mats[k] || 0) + n;
+          const nn = n - ignoredCustomQty(eid, iid, n);   // 手工占位（新年券）不计
+          if (k && nn > 0) mats[k] = (mats[k] || 0) + nn;
         });
         Object.entries(ei).forEach(([, grp]) => {
           Object.entries(grp || {}).forEach(([iid, n]) => {
@@ -3983,6 +3993,11 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
     if (k) (rows[k] = rows[k] || {inv: null, old: 0, act: 0, need: 0}).need += n;
   });
   Object.keys(rows).forEach(k => { rows[k].exch = exchMap[k] || 0; });
+  const ignoreNote = Object.entries(CHALDEA_IGNORE_CUSTOM).map(([eid, g]) =>
+    Object.entries(g).map(([iid, n]) => {
+      const key = Object.keys(CHALDEA_ITEM_ID).find(k => String(CHALDEA_ITEM_ID[k]) === String(iid));
+      return `事件 ${eid} 的 ${n} 个${key ? dispName(key) : iid}`;
+    }).join('、')).join('、');
   const actCount = Object.keys(planAct || {}).length;
   const needCount = Object.keys(planNeeds || {}).length;
   const list = Object.entries(rows).sort((a, b) => rankKey(a[0], rows) - rankKey(b[0], rows));
@@ -3992,6 +4007,7 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
     (actCount ? `、活动获取 <b>${actCount}</b> 种` : "") +
     (needCount ? `、规划需求 <b>${needCount}</b> 种` : "") +
     `，未收录 <b>${missing.length}</b> 种</div>` +
+    (ignoreNote ? `<div class="recog-hint" title="Chaldea 无法表达新年券，曾手工占位；网页已自带新年券，故忽略">已忽略手工占位：<b>${ignoreNote}</b>（2026 新年兑换券在网页里单独计）</div>` : "") +
     (needCount
       ? `<label class="chkrow" title="按规划目标练度 − 当前练度计算各材料需求并回填（覆盖需求列）">` +
         `<input type="checkbox" id="setPlanNeed" checked> 同时回填规划需求（覆盖需求列）</label>`
@@ -6671,7 +6687,9 @@ const UPDATES = [
       "Chaldea 导入确认页的「剩余」改为含券口径（库存 + 活动 + 券 − 需求），与主页、券页一致",
       "抓包预览表数值列（已刷 / 起点 / 计划 / 还差）整体居中，表头与数字同一条竖线"
     ],
-    fix: []
+    fix: [
+      "Chaldea 导入时忽略事件 80597 里手工加的 15 个黄金釜（Chaldea 没地方规划 2026 新年券，曾拿它占位），避免和网页自带的新年券重复计入活动获取；确认弹窗会标出被忽略的条目"
+    ]
   },
   { v: "1.10.52", date: "2026-11-27",
     add: [
