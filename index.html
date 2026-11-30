@@ -6486,8 +6486,10 @@ function vRender(){
   const mats = Object.keys(per).sort((a, b) => per[b] - per[a]);
   if (sum) {
     sum.innerHTML = '共 <b>' + months.length + '</b> 个月 · 已排 <b>' + totDays + '</b> 天 · 合计 <b>' + (totDays * 4) + '</b> 张券'
-      + (mats.length ? '<span>　｜　' + mats.map(m => dispName(m) + ' ' + per[m] + ' 天 / ' + (per[m] * 4) + ' 个').join('，') + '</span>'
-                      : '<span>　｜　还没排任何兑换</span>');
+      + (mats.length
+          ? '<span>　｜　' + mats.slice(0, 6).map(m => dispName(m) + ' ' + per[m] + ' 天 / ' + (per[m] * 4) + ' 个').join('，')
+            + (mats.length > 6 ? '　等 ' + mats.length + ' 种' : '') + '</span>'
+          : '<span>　｜　还没排任何兑换</span>');
   }
 }
 function vTip(msg, title){
