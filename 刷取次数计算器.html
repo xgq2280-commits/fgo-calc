@@ -415,7 +415,9 @@
   header h1 .ver.unread{color:var(--gold); border-color:var(--gold); animation:verFlash 1.2s ease-in-out infinite;}
   @keyframes verFlash{0%,100%{opacity:1;} 50%{opacity:.3; box-shadow:0 0 8px rgba(212,175,55,.55);}}
   /* 版本更新记录弹窗 */
-  .verlog{max-height:46vh; overflow:auto; text-align:left;}
+  .verlog{max-height:60vh; overflow:auto; text-align:left; padding-bottom:2px; margin-bottom:8px;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),rgba(0,0,0,.06) 100%);
+    mask-image:linear-gradient(to bottom,#000 calc(100% - 26px),rgba(0,0,0,.06) 100%);}
   .verlog-item{border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-bottom:10px; background:var(--panel2);}
   .verlog-head{font-size:14px; font-weight:700; color:var(--gold2); margin-bottom:6px;}
   .verlog-date{font-size:11px; color:var(--muted); font-weight:400; margin-left:8px;}
@@ -6821,7 +6823,8 @@ function showVerAnnounce(){
     `<h3 class="fb-h">版本更新公告 · v${u ? u.v : VERSION}</h3>` +
     `<div class="verlog">${logsHtml()}</div>` +
     `<p class="fb-tip">已标记为已读。之后<b>长按版本号</b>可随时再次查看更新记录。</p>` +
-    `<button class="mclose" onclick="closeModal()">知道了</button>`
+    `<button class="mclose" onclick="closeModal()">知道了</button>`,
+    "wide"
   );
 }
 // 版本更新记录（长按版本号弹出）
@@ -6830,7 +6833,8 @@ function openVerLog(){
     `<h3 class="fb-h">版本更新记录</h3>` +
     `<div class="verlog">${logsHtml()}</div>` +
     `<p class="fb-tip">版本更新后版本号会闪烁提示，单击即可查看；此后<b>长按版本号</b>可随时查看本记录。</p>` +
-    `<button class="mclose" onclick="closeModal()">关闭</button>`
+    `<button class="mclose" onclick="closeModal()">关闭</button>`,
+    "wide"
   );
 }
 // 长按绑定（按住 1 秒触发；excludeSel 排除子元素，如版本号在标题内需避开）
