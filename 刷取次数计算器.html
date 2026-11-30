@@ -2564,7 +2564,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.68";
+const VERSION = "1.10.69";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -4086,6 +4086,21 @@ function confirmChaldea(){
     try { g = JSON.parse(localStorage.getItem("chaldea_grails") || "{}") || {}; } catch(e) {}
     grails.forEach(u => g[u.key] = u.val);
     localStorage.setItem("chaldea_grails", JSON.stringify(g));
+  }
+  // 置换按新库存重新落地：Chaldea 给的库存是权威值，旧基准 barterBase 记的是「导入前库存 − 净变更」，
+  // 库存一旦被这次回填改写就失效；若沿用，barterApplyKey 会走「base = 当前库存 − 净变更」分支把置换收益整个抵消
+  // （表现为导入后再导置换方案，一堆材料又变负）。所以这里清掉旧基准，按新库存把置换记录重新落一遍。
+  {
+    const bkKeys = {};
+    Object.keys(barterLog || {}).forEach(function(id){
+      const i = id.indexOf("|"); if (i < 0) return;
+      const r = bRowsOfDate(id.slice(0, i))[parseInt(id.slice(i + 1), 10)];
+      if (r) { bkKeys[r[0]] = 1; bkKeys[r[1]] = 1; }
+    });
+    barterBase = {};
+    Object.keys(bkKeys).forEach(function(k){ try { barterApplyKey(k); } catch(e) {} });
+    try { saveBarterLog(); } catch(e) {}
+    try { saveStocks(); } catch(e) {}
   }
   syncCommonFromCanon();
   buildReg(); buildGems(); buildRegs(); buildOthers(); buildSpec(); buildApples();
@@ -6653,6 +6668,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.69", date: "2026-12-01",
+    add: [],
+    opt: [
+      "Chaldea 库存回填后会把材料置换的记录按新库存重新落一遍，置换的净收益不再需要「先清记录再导数据」才生效"
+    ],
+    fix: [
+      "修复：重导过 Chaldea 之后再导入材料置换方案，置换的净收益会被整个抵消（库存被还原成 Chaldea 原值，表现为一堆材料「又变负了」）。原因是置换基准记的是「导入前库存 − 净变更」，库存被 Chaldea 改写后基准失效，重算时又把这个差值减了回去"
+    ]
+  },
   { v: "1.10.68", date: "2026-12-01",
     add: [
       "【新功能】抓包导入副本已刷：顶部「导入抓包次数」读取游戏 /login 响应（明文 JSON 或 base64 均可，自动还原 %2B/%3D 转义），从 userQuest 表取各副本的真实通关次数；先出预览（副本 / 已刷 / 起点 / 计划 / 还差），点「确认写入」才生效，取消不改任何数据",
