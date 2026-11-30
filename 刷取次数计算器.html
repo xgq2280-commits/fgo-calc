@@ -255,6 +255,72 @@
     border-radius:6px; cursor:pointer; font-size:13px; line-height:1;
   }
   .card-head .runsctrl button:hover{color:var(--gold); border-color:var(--gold);}
+  /* 戴冠战「游戏内已刷」行：抓包导入的真实通关次数，与左侧「刷取次数（计划）」分开记账 */
+  .card-head.has-done{flex-wrap:wrap; row-gap:2px;}
+  .card-head .donerow{
+    flex:0 0 100%; width:100%;
+    display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:6px;
+    margin-top:4px; padding-top:6px; border-top:1px dashed var(--line);
+    font-size:12px; color:var(--muted);
+  }
+  .card-head .donerow .dlabel{opacity:.9;}
+  .card-head .donerow input{
+    width:56px; background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+    border-radius:6px; padding:3px 6px; font-size:13px; text-align:right; font-weight:700;
+    color:#3fd6c6;
+  }
+  .card-head .donerow input:focus{outline:none; border-color:#3fd6c6;}
+  .card-head .donerow .donePlus{
+    width:auto; min-width:36px; height:22px; padding:0 7px; background:transparent;
+    border:1px solid var(--line); color:var(--muted); border-radius:6px; cursor:pointer;
+    font-size:12px; line-height:1;
+  }
+  .card-head .donerow .donePlus:hover{color:#3fd6c6; border-color:#3fd6c6;}
+  .card-head .donerow .dgap{font-size:12px;}
+  .card-head .donerow .dgap b{color:var(--gold);}
+  .card-head .donerow .dprog, .card-head .donerow .dbase{font-size:12px; opacity:.9;}
+  .card-head .donerow .dprog b{color:#3fd6c6;}
+  .card-head .donerow .doneRebase{
+    width:auto; height:22px; padding:0 8px; background:transparent; border:1px solid var(--line);
+    color:var(--muted); border-radius:6px; cursor:pointer; font-size:11.5px; line-height:1;
+  }
+  .card-head .donerow .doneRebase:hover{color:var(--gold); border-color:var(--gold);}
+  .card-head .donerow .dat{font-size:11px; opacity:.55;}
+  /* 抓包导入结果弹窗里的副本表 */
+  .pk-table{max-height:46vh; overflow:auto; margin:8px 0 4px;}
+  .pk-table table{font-size:12.5px;}
+  .pk-table th{white-space:nowrap; padding:6px 8px;}
+  /* 抓包预览表：副本列左对齐，其余数值列（表头 + 数据 + 输入框）统一居中，保证每列一条竖线 */
+  .pk-table th:nth-child(n+2), .pk-table td:nth-child(n+2){text-align:center;}
+  .pk-table th.pk-th-base{padding-right:8px;}
+  .pk-table td{padding:5px 8px;}
+  .pk-table td:first-child{white-space:nowrap;}
+  .pk-table .pk-new{display:inline-block; margin-left:6px; padding:0 5px; font-size:10px; line-height:15px;
+    border-radius:999px; border:1px solid rgba(63,214,198,.55); color:#3fd6c6; vertical-align:1px;}
+  .pk-table .pk-none{opacity:.5;}
+  /* 活动勾选（只写入勾选的活动） */
+  .pk-acts{display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 8px;}
+  .pk-acts .pk-act{
+    display:inline-flex; align-items:center; gap:5px;
+    padding:5px 11px; border-radius:999px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--muted); font-size:12.5px; cursor:pointer; transition:.15s;
+  }
+  .pk-acts .pk-act i{font-style:normal; font-size:11px; opacity:.7;}
+  .pk-acts .pk-act:hover{border-color:var(--gold); color:var(--text);}
+  .pk-acts .pk-act.on{background:rgba(63,214,198,.14); border-color:#3fd6c6; color:#3fd6c6;}
+  .pk-acts .pk-act.on i{opacity:1;}
+  .pk-acts .pk-act[disabled]{opacity:.38; cursor:not-allowed; border-style:dashed;}
+  .pk-empty{padding:14px; color:var(--muted); font-size:12.5px; text-align:center;}
+  .pk-table td .qid{display:block; color:var(--muted); font-family:Consolas,monospace; font-size:10.5px; opacity:.75;}
+  .pk-table td.num{text-align:center; font-variant-numeric:tabular-nums;}
+  .pk-table td.num b{color:#0d8b80;}
+  .pk-table .pkbase{
+    width:58px; background:var(--panel2); border:1px solid var(--line); color:var(--txt);
+    border-radius:5px; padding:2px 5px; font-size:12px; text-align:center; font-variant-numeric:tabular-nums;
+  }
+  .pk-table .pkbase:focus{outline:none; border-color:#3fd6c6;}
+  html.light .card-head .donerow input{color:#0d8b80;}
+  html.light .pk-table td.num b{color:#0d8b80;}
 
   table{width:100%; border-collapse:collapse; font-size:13px;}
   th{
@@ -847,7 +913,7 @@
 .beb{width:22px; height:22px; border-radius:50%; border:1px solid var(--gold2); background:transparent; color:var(--gold2); font-size:13px; font-weight:800; line-height:1; cursor:pointer; padding:0;}
 .beb:hover{background:rgba(200,147,47,.16);}
 .bev{min-width:30px; text-align:center; padding:2px 8px; border:1px solid var(--line); border-radius:6px; font-size:12px; color:var(--fg); background:var(--card); font-variant-numeric:tabular-nums;}
-.bev.on{border-color:var(--gold); color:var(--gold); font-weight:700;}
+.bev.on{border-color:var(--dglow); color:var(--dglow); font-weight:700; background:color-mix(in srgb,var(--dglow) 12%,var(--card));}
 .bemax{padding:2px 8px; border-radius:6px; border:1px solid var(--gold); background:transparent; color:var(--gold); font-size:11px; font-weight:700; cursor:pointer;}
 .bemax:hover{background:rgba(200,147,47,.16);}
 .bwrap{display:flex; gap:26px; align-items:flex-start; flex-wrap:wrap; justify-content:center; padding:0 6px;}
@@ -895,13 +961,14 @@
 .bsub{font-size:12px; color:var(--muted);}
 
 /* ---- 材料置换：MIN / 已兑换发光 / 已兑换浏览模式 ---- */
-:root{--dglow:#f3c44e;}          /* 已兑换发光色：夜晚亮金 */
-html.light{--dglow:#b45309;}    /* 白天深琥珀，白底可见 */
-.bpair.glow{border-color:var(--dglow); box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 60%,transparent),0 0 10px color-mix(in srgb,var(--dglow) 28%,transparent);}
+:root{--dglow:#3fd6c6;}          /* 已填入：青绿（与金色「本月」等区分） */
+html.light{--dglow:#0d8b80;}    /* 白天深青，白底可见 */
+
+.bpair.glow{border-color:var(--dglow); background:color-mix(in srgb,var(--dglow) 12%,var(--panel2)); box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 45%,transparent);}
 .bdaysel.glow{text-shadow:0 0 10px color-mix(in srgb,var(--dglow) 60%,transparent);}
-.bcell.dglow{background:color-mix(in srgb,var(--dglow) 14%,transparent); border-color:var(--dglow); color:var(--dglow); font-weight:800; animation:bdglow 2s ease-in-out infinite;}
-.bcell.dglow:hover{background:color-mix(in srgb,var(--dglow) 26%,transparent);}
-.bcell.sel.dglow{background:var(--dglow); color:#241703; border-color:var(--dglow);}
+.bcell.dglow{background:color-mix(in srgb,var(--dglow) 12%,transparent); border-color:var(--dglow); color:var(--dglow); font-weight:800; animation:bdglow 2s ease-in-out infinite;}
+.bcell.dglow:hover{background:color-mix(in srgb,var(--dglow) 22%,transparent);}
+.bcell.sel.dglow{background:var(--dglow); color:#03221f; border-color:var(--dglow);}
 @keyframes bdglow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 55%,transparent),0 0 6px color-mix(in srgb,var(--dglow) 45%,transparent);}50%{box-shadow:0 0 0 2px var(--dglow),0 0 14px 4px color-mix(in srgb,var(--dglow) 70%,transparent);}}
 .bgrid2{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-content:start; align-items:start; grid-auto-rows:max-content;}
 .bgrid2 .bpair{width:auto; min-width:0;}
@@ -955,7 +1022,7 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 .blackcard .brem2.lack{color:#ff7a7a; font-weight:700;}
 .blackcard .bcnt2{font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
 /* ===== 材料置换：页头标题 + 独立版本号 / 按天标题上移 / 弹层不裁剪 ===== */
-.bhead{text-align:center; margin:0 0 22px;}
+.bhead{text-align:center; margin:0 0 22px; min-height:90px;}
 .bbackrow{margin:0 0 12px;}
 .bttl{font-size:26px; font-weight:700; color:var(--gold); letter-spacing:4px; text-shadow:0 0 18px rgba(232,182,76,.35); cursor:default; user-select:none;}
 .bver{display:inline-block; margin-left:9px; padding:2px 9px; border-radius:999px; border:1px solid var(--line); font-size:11px; font-weight:700; color:var(--muted); letter-spacing:.4px; vertical-align:middle;}
@@ -986,6 +1053,14 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 #voucherSection .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
 #voucherSection .vmonth{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 12px 8px;background:rgba(128,128,128,.05)}
 #voucherSection .vmonth.cur{border-color:#c9a227;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
+/* 2026 新年兑换券：跨年特别券，淡红底区分 */
+#voucherSection .vmonth.ny{border-color:rgba(226,106,116,.62);background:color-mix(in srgb,#e2687a 12%,var(--panel2))}
+#voucherSection .vmonth.ny .vnytag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#ffc7cd;background:rgba(226,106,116,.26);border:1px solid rgba(226,106,116,.6);vertical-align:2px}
+html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,106,116,.16)}
+#voucherSection .vmonth.ny .vday.vnyday{color:#e08a94;border-bottom-color:rgba(226,106,116,.55)}
+#voucherSection .vmonth.ny .vday.vnyday:hover{color:#ffb3ba}
+#voucherSection .vmonth.ny .vcol.on{border-color:rgba(226,106,116,.85);background:color-mix(in srgb,#e2687a 12%,transparent);box-shadow:0 0 0 1px rgba(226,106,116,.35)}
+#voucherSection .vmonth.ny .vcol.on .vnm{color:#ff9aa5}
 #voucherSection .vmonth.past{opacity:.62}
 #voucherSection .vmhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
 #voucherSection .vmhead b{font-size:15px}
@@ -996,16 +1071,37 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 #voucherSection .vmsub{display:block;font-size:12px;opacity:.65;margin-bottom:6px}
 #voucherSection .vcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
 #voucherSection .vcol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:9px;border:1px solid transparent}
-#voucherSection .vcol.on{border-color:rgba(201,162,39,.55);background:rgba(201,162,39,.08)}
+#voucherSection .vcol.on{border-color:var(--dglow);background:color-mix(in srgb,var(--dglow) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 35%,transparent)}
 #voucherSection .vcol .vtile{width:100%;max-width:104px;cursor:pointer}
 #voucherSection .vnm{font-size:12px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}
-#voucherSection .vcol.on .vnm{color:#c9a227;font-weight:600}
-#voucherSection .vnum{width:100%;max-width:84px;text-align:center;padding:3px 4px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px}
+#voucherSection .vcol.on .vnm{color:var(--dglow);font-weight:600}
+#voucherSection .vnum{width:100%;max-width:56px;text-align:center;padding:3px 2px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px;font-variant-numeric:tabular-nums}
 #voucherSection .vnum:focus{outline:none;border-color:#c9a227}
-#voucherSection .vday{font-size:11px;opacity:.6;white-space:nowrap}
+#voucherSection .vday{font-size:11px;opacity:.7;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.55);padding-bottom:1px}
+#voucherSection .vday:hover{opacity:1;color:#c9a227;border-bottom-color:#c9a227}
 #voucherSection .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.75}
 #voucherSection .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer}
 #voucherSection .vclr:hover{border-color:#c9a227;color:#c9a227}
+/* 券数量编辑弹窗 */
+.vq{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:2px;text-align:center}
+.vq-stat{margin:4px 0 2px;font-size:13px}
+.vq-stat b{color:#c9a227;font-size:14px}
+.vq-stat b.vq-neg{color:#e05555}
+.vq-row{display:flex;align-items:center;justify-content:center;gap:6px;margin:6px 0 4px}
+.vq-minmax{padding:3px 8px;border-radius:6px;border:1px solid #c9a227;background:transparent;color:#c9a227;font-size:11px;font-weight:700;cursor:pointer;letter-spacing:.5px}
+.vq-minmax:hover{background:rgba(201,162,39,.14)}
+.vq-step{width:28px;height:28px;border-radius:50%;border:1px solid #c9a227;background:transparent;color:#c9a227;font-size:15px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+.vq-step:hover{background:rgba(201,162,39,.14)}
+.vq-in{width:84px;text-align:center;font-size:16px;padding:5px 6px;border-radius:8px;border:1px solid #c9a227;background:transparent;color:inherit;font-variant-numeric:tabular-nums}
+.vq-in:focus{outline:none;box-shadow:0 0 0 2px rgba(201,162,39,.2)}
+.vq-days{margin-top:8px;font-size:13px;color:#c9a227;display:block;text-align:center}
+.vq-tip{font-size:12px;opacity:.6;border:none}
+.vq-grid{display:grid;width:100%;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:10px 0 2px}
+.vq-dbtn{padding:5px 0;font-size:13px;border-radius:7px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
+.vq-dbtn:hover{border-color:#c9a227;color:#c9a227}
+.vq-dbtn.on{border-color:#c9a227;background:rgba(201,162,39,.18);color:#c9a227;font-weight:700}
+.vq-dbtn.near{border-style:dashed;border-color:rgba(201,162,39,.6);color:rgba(201,162,39,.9)}
+.vq-note{font-size:12px;opacity:.6;margin-top:10px;line-height:1.65}
 </style>
 </head>
 <body>
@@ -1050,9 +1146,9 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
   </div>
 
   <div class="theme-swipes" id="themeSwipes">
-    <span class="entry-col">
-      <button class="swipe-toggle" onclick="openVoucher()" title="素材交换券：按国服月份排每月兑换数量（每月上限＝当月天数×4 张），改完立即并入剩余">素材交换券</button>
-      <button class="swipe-toggle" onclick="openBarter()" title="材料置换：天使的巴扎・以物易物，按日历查看每日配方与定向查询">材料置换</button>
+    <span class="entry-col" id="mainNav">
+      <button class="swipe-toggle" id="mNav0"></button>
+      <button class="swipe-toggle" id="mNav1"></button>
     </span>
     <span class="swipe-right">
     <button class="swipe-toggle" onclick="toggleSwipes()" title="展开/收起白天·夜晚强调色预览">文字配色修改</button>
@@ -1074,7 +1170,9 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
       <button onclick="openArchive()" title="存档管理：4 槽位保存/读取方案">存档</button>
       <button onclick="importChaldea()" title="导入 Chaldea 导出的数据文件（chaldea-userdata-*.json），自动回填各材料库存数量">导入Chaldea数据</button>
       <button onclick="uploadScreens()" title="上传游戏内「持有道具一览」截图，自动识别材料库存数量">上传截图识别库存</button>
+      <button onclick="pickPacket()" title="导入游戏抓包文件（/login 响应，base64 或明文 JSON）：读取各副本的真实通关次数，回填戴冠战卡片的「已刷」">导入抓包次数</button>
       <input type="file" id="chaldeaInput" accept=".json,application/json" style="display:none" onchange="onChaldeaFile(event)">
+      <input type="file" id="packetInput" accept=".php,.json,.txt,.log,.bin,text/plain,application/json" style="display:none" onchange="onPacketFile(event)">
       <input type="file" id="shotInput" accept="image/*" multiple style="display:none" onchange="onShots(event)">
       <button onclick="copyResult()">复制结果</button>
       <span id="savetoast"></span>
@@ -1204,15 +1302,14 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
   <div class="bpage" id="voucherSection" style="display:none">
     <div class="bhead">
       <div class="bttl">素材交换券<span class="bver" id="voucherVer">v1.1</span></div>
-      <p class="bsub">每月 5 选 1｜每日签到+日常共 4 张，<b>按月填数量（张）</b>，每月上限 = 当月天数 × 4（例：12 月 31 天 → 124 张）<br>
-        月份按<b>国服</b>排，卡片上写明对应的<b>日服池</b>：国服晚一年，日服 2025-12 的池子就是国服 2026-12 能换的 5 种。<br>
-        图片格子的两个数字＝<b>库存 / 最终剩余</b>（含券与置换），点图片弹出该材料的掉落详情；改完立刻并入「剩余」。</p>
+      <p class="bsub">每月 5 选 1｜每日签到+日常共 4 张，<b>按月填「张数」</b>，每月上限 = 当月天数 × 4（例：12 月 31 天 → 124 张）<br>
+        格子数字＝<b>库存 / 最终剩余</b>（含券与置换），点图看掉落详情；卡片上的<b>日服池</b> = 国服一年后能换的那 5 种</p>
     </div>
     <div class="theme-swipes bbackrow" style="margin-bottom:6px">
-      <button class="swipe-toggle" onclick="vGoBarter()" title="回到材料置换页">返回材料置换</button>
+      <button class="swipe-toggle" id="vNav0"></button>
     </div>
     <div class="theme-swipes bbackrow">
-      <button class="swipe-toggle" onclick="closeVoucher()" title="回到刷取次数计算器主页">← 返回刷取计算器</button>
+      <button class="swipe-toggle" id="vNav1"></button>
       <span class="bplanbtns">
         <button class="swipe-toggle" onclick="vPlanExport()" title="把当前券规划导出成 .json 备份/分享">导出券方案</button>
         <button class="swipe-toggle" onclick="document.getElementById('vPlanFile').click()" title="从导出的 .json 恢复券规划">导入券方案</button>
@@ -1223,7 +1320,8 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
       <div class="vnow" id="voucherNow">—</div>
       <div class="vsum" id="voucherSummary">—</div>
       <div class="vgrid" id="voucherMonths"></div>
-      <div class="bnote">口径提示：券的月份在 Chaldea 里是<b>日服时间轴</b>，国服比日服晚一年，所以这里按国服月份展示、内部写回日服月份，和 Chaldea 的 plan.tickets 完全兼容。</div>
+      <div class="bnote">口径提示：券的月份在 Chaldea 里是<b>日服时间轴</b>，国服比日服晚一年，所以这里按国服月份展示、内部写回日服月份，和 Chaldea 的 plan.tickets 完全兼容。<br>
+        只列<b>本月及以后</b>的月份：已过期的券不再显示，里面排过的数量也一并视为<b>无效、不计入剩余</b>。</div>
     </div>
   </div>
 
@@ -1234,10 +1332,10 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
         <span class="mk mk-g"></span>可补缺（付材剩余 ≥5）　<span class="mk mk-o"></span>可补缺但付材剩余 &lt;5　｜　日期为日服实装日期，国服顺延约一年，按「同月同日」对齐即可</p>
     </div>
     <div class="theme-swipes bbackrow" style="margin-bottom:6px">
-      <button class="swipe-toggle" onclick="openVoucher()" title="素材交换券：按国服月份排每月兑换数量（每月上限＝当月天数×4 张），改完立即并入剩余">素材交换券</button>
+      <button class="swipe-toggle" id="bNav0"></button>
     </div>
     <div class="theme-swipes bbackrow">
-      <button class="swipe-toggle" onclick="closeBarter()" title="回到刷取次数计算器主页">← 返回刷取计算器</button>
+      <button class="swipe-toggle" id="bNav1"></button>
       <span class="bplanbtns">
         <button class="swipe-toggle" onclick="bPlanExport()" title="把当前填写的兑换次数导出成 .json 方案文件（含每天每组填的次数）">导出方案</button>
         <button class="swipe-toggle" onclick="document.getElementById('bPlanFile').click()" title="从之前导出的 .json 方案文件恢复兑换方案">导入方案</button>
@@ -1797,6 +1895,428 @@ function activeDungeons(){
   }
   return DUNGEONS;
 }
+
+// ===== 抓包导入：读取副本真实通关次数（FGO /login 响应）=====
+// 游戏内「刷取次数」= userQuest[].clearNum（通关次数）；challengeNum 含撤退/失败，别拿它当次数
+// 抓包文件两种形态：① 明文 JSON；② base64（可能夹 %2B / %2F / %3D 这类 URL 转义）
+const PACKET_KEY = "fgo_packet_quest_v1";    // { at: 服务器时间(秒), n: 条数, s: "qid:c:t|qid:c:t|..." }
+const CROWN_DONE_KEY = "fgo_crown_done_v1";  // { "<卡key>": { n: 已刷次数, at: 秒, src: "packet"|"manual" } }
+
+// 网页副本 id → 游戏 questId（ExtraⅠ/Ⅱ 各有火/地、風/水两个副本，按变种下标取）
+const CROWN_QUEST_IDS = {
+  "Crown-Saber-7": "94145407",
+  "Crown-Archer-7": "94150807",
+  "Crown-Lancer-7": "94146807",
+  "Crown-Rider-7": "94149807",
+  "Crown-Assassin-7": "94150507",
+  "Crown-Berserker-7": "94146507",
+  "Crown-Cast-7": "94151207",
+  "Crown-Extra1-7": ["94148907", "94148917"],
+  "Crown-Extra2-7": ["94149007", "94149017"],
+  "NameDai-7": "94163708"
+};
+
+function allCrownDungeons(){
+  return [].concat(CROWN_SABER_DUNGEONS, CROWN_ARCHER_DUNGEONS, CROWN_LANCER_DUNGEONS, CROWN_RIDER_DUNGEONS,
+    CROWN_ASSASSIN_DUNGEONS, CROWN_BERSERKER_DUNGEONS, CROWN_CAST_DUNGEONS_NO_MANA,
+    CROWN_EXTRA1_DUNGEONS, CROWN_EXTRA2_DUNGEONS, NAME_DAI_DUNGEONS);
+}
+function crownQuestIdOf(d, vi){
+  const v = CROWN_QUEST_IDS[d.id];
+  if (!v) return null;
+  return Array.isArray(v) ? (v[vi | 0] || null) : v;
+}
+function crownKeyOf(d, vi){ return d.id + ((d.variants && d.variants.length > 1) ? "#" + (vi | 0) : ""); }
+function crownDoneLoad(){
+  try {
+    const o = JSON.parse(localStorage.getItem(CROWN_DONE_KEY) || "{}");
+    return (o && typeof o === "object") ? o : {};
+  } catch (e) { return {}; }
+}
+function crownDonePut(key, n, at, src, base){
+  const m = crownDoneLoad();
+  const old = m[key] || {};
+  const nn = Math.max(0, parseInt(n, 10) || 0);
+  m[key] = {
+    n: nn,
+    // 起点：开始执行这份计划时游戏里已刷的把数。缺省 = 第一次导入时的已刷（等于「之前的都算规划外」）
+    base: (base !== undefined && base !== null) ? Math.max(0, parseInt(base, 10) || 0) : (old.base !== undefined ? old.base : nn),
+    at: at || old.at || 0,
+    src: src || old.src || "manual"
+  };
+  try { localStorage.setItem(CROWN_DONE_KEY, JSON.stringify(m)); } catch (e) {}
+  return m[key];
+}
+// 取某张卡的已刷记录（含起点）
+function crownRecOf(key){ const r = crownDoneLoad()[key]; return r || null; }
+// 计划内已刷进度 = 当前已刷 − 起点（不把规划前那批算进去）
+function crownProgOf(key){
+  const r = crownRecOf(key);
+  if (!r) return 0;
+  const cur = Math.max(0, r.n || 0);
+  const base = (r.base === undefined || r.base === null) ? cur : Math.max(0, r.base);
+  return Math.max(0, cur - base);
+}
+// 参与材料计算的次数（戴冠战：计划 − 进度；其他副本原样返回）
+function crownEffRunsOf(d, plan){
+  if (!crownQuestIdOf(d, d.variant || 0)) return plan;
+  const r = crownRecOf(crownKeyOf(d, d.variant || 0));
+  if (!r) return plan;
+  return Math.max(0, plan - crownProgOf(crownKeyOf(d, d.variant || 0)));
+}
+// 想让「还差」等于 want 时，计划该填多少（点需刷自动填入用）
+function crownPlanForWant(d, want){
+  if (!crownQuestIdOf(d, d.variant || 0)) return want;
+  return Math.max(0, want) + crownProgOf(crownKeyOf(d, d.variant || 0));
+}
+// 把起点重置为当前已刷（之前刷的从此不计入这份计划）
+function crownRebase(d){
+  const key = crownKeyOf(d, d.variant || 0);
+  const r = crownRecOf(key);
+  if (!r) return;
+  crownDonePut(key, r.n, r.at, r.src, r.n);
+  refreshDoneRows();
+}
+// 某戴冠战副本已填的计划把数（Extra 两变种共用一份）
+function crownPlanOf(d){
+  try {
+    const st = getSettings();
+    const aid = (d.id === "NameDai-7") ? "80637" : "coronation";
+    const ar = (st.actRuns || {})[actRunGroup(aid, d.id)] || {};
+    const v = ar[d.id];
+    return (v !== undefined && isFinite(v) && v > 0) ? v : 0;
+  } catch (e) { return 0; }
+}
+function fmtStamp(sec){
+  if (!sec) return "";
+  const dt = new Date(sec * 1000);
+  const p = n => String(n).padStart(2, "0");
+  return p(dt.getMonth() + 1) + "-" + p(dt.getDate()) + " " + p(dt.getHours()) + ":" + p(dt.getMinutes());
+}
+
+// 抓包数据（全副本 clearNum 表），懒加载
+let PACKET_DATA = null;
+function packetLoad(){
+  if (PACKET_DATA) return PACKET_DATA;
+  const out = { at: 0, n: 0, map: {} };
+  try {
+    const rec = JSON.parse(localStorage.getItem(PACKET_KEY) || "null");
+    if (rec && typeof rec.s === "string") {
+      out.at = rec.at || 0;
+      out.n = rec.n || 0;
+      rec.s.split("|").forEach(pair => {
+        if (!pair) return;
+        const p = pair.split(":");
+        if (p.length < 2 || !p[0]) return;
+        out.map[p[0]] = { c: parseInt(p[1], 10) || 0, t: parseInt(p[2], 10) || 0 };
+      });
+    }
+  } catch (e) {}
+  PACKET_DATA = out;
+  return out;
+}
+function packetClearOf(qid){
+  const p = packetLoad();
+  const r = p.map[qid];
+  return r ? r.c : null;
+}
+
+// 在任意结构的 JSON 里找「带 questId + clearNum 的数组」
+function findUserQuestList(node, depth){
+  if (!node || depth > 7) return null;
+  if (Array.isArray(node)) {
+    if (node.length && node[0] && typeof node[0] === "object" && node[0].questId !== undefined && node[0].clearNum !== undefined) return node;
+    for (let i = 0; i < node.length; i++) { const r = findUserQuestList(node[i], depth + 1); if (r) return r; }
+    return null;
+  }
+  if (typeof node === "object") {
+    if (node.questId !== undefined && node.clearNum !== undefined) return [node];
+    for (const k in node) { const r = findUserQuestList(node[k], depth + 1); if (r) return r; }
+  }
+  return null;
+}
+function decodePacketText(raw){
+  const t = String(raw || "").trim();
+  try { return JSON.parse(t); } catch (e) {}
+  // base64：去空白 → 还原 %XX → 清掉非法字符 → 补 padding → 解码 → UTF-8
+  let s = t.replace(/\s+/g, "").replace(/%[0-9A-Fa-f]{2}/g, m => String.fromCharCode(parseInt(m.slice(1), 16)));
+  s = s.replace(/[^A-Za-z0-9+/=]/g, "");
+  s = s.replace(/=+$/, "");
+  s += "=".repeat((4 - (s.length % 4)) % 4);
+  const bin = atob(s);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+}
+function pickPacket(){
+  openModal(
+    '<h3 class="fb-h">导入抓包次数</h3>' +
+    '<div class="recog-tutor"><div class="tutor-card">' +
+    '<div class="tutor-head">游戏抓包 → 副本已刷次数</div>' +
+    '<ul class="tutor-list">' +
+    '<li>需要抓到游戏的 <b>/login</b> 响应（里面要有 <b>userQuest</b> 表），抓包工具导出的 <b>.php / .json / .txt</b> 都认</li>' +
+    '<li>读取每个副本的<b>通关次数</b>（游戏里显示的那个数），用于回填戴冠战卡片的「已刷」</li>' +
+    '<li>先给你看预览（<b>已刷 / 起点 / 计划 / 还差</b>），确认之后才会写入</li>' +
+    '<li>起点 = 你开始执行这份计划时的已刷；规划前刷的那批默认算规划外</li>' +
+    '</ul>' +
+    '<div class="tutor-after">下一步选择文件 → 预览确认 → 点「确认写入」才生效</div>' +
+    '</div></div>' +
+    '<div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>' +
+    '<button onclick="pickPacketFile()">下一步，选择抓包文件</button></div>'
+  );
+}
+function pickPacketFile(){
+  closeModal();
+  const el = document.getElementById("packetInput");
+  if (el) el.click();
+}
+function onPacketFile(ev){
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  if (f.size > 60 * 1024 * 1024 * 4) { showToast("文件太大（>240MB），请只保留 /login 那一条响应"); return; }
+  const rd = new FileReader();
+  rd.onload = () => { try { parsePacket(rd.result); } catch (e) { packetError(e && e.message); } };
+  rd.onerror = () => packetError("读取文件失败");
+  rd.readAsText(f, "utf-8");
+}
+function packetError(msg){
+  openModal('<h3 class="fb-h">抓包解析失败</h3>' +
+    '<p class="fb-tip">没能从这个文件里解析出副本数据：' + String(msg || "未知错误") + '</p>' +
+    '<p class="fb-tip" style="opacity:.75">需要 FGO 的 <b>/login</b> 响应（明文 JSON 或 base64 包装都行），里面要带 <b>userQuest</b> 表（含 questId / clearNum）。</p>' +
+    '<div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>' +
+    '<button onclick="pickPacketFile()">重新选择文件</button></div>');
+}
+// 解析抓包文本 → 得到 { at, n, s, map }（不写任何存储）
+function parsePacket(raw){
+  const json = decodePacketText(raw);
+  const list = findUserQuestList(json, 0);
+  if (!list || !list.length) { packetError("文件里找不到 userQuest 表（questId + clearNum）"); return null; }
+  let at = 0;
+  try { at = (json && json.cache && json.cache.serverTime) || 0; } catch (e) {}
+  const map = {};
+  let n = 0;
+  list.forEach(e => {
+    const qid = String(e.questId);
+    if (!qid || qid === "undefined") return;
+    map[qid] = { c: parseInt(e.clearNum, 10) || 0, t: parseInt(e.challengeNum, 10) || 0 };
+    n++;
+  });
+  pendingPacket = { at: at, n: n, map: map, s: Object.keys(map).map(k => k + ":" + map[k].c + ":" + map[k].t).join("|") };
+  openPacketConfirm();
+  return pendingPacket;
+}
+let pendingPacket = null;
+let PK_ALL = [];     // 本次解析出的全部行（含所属活动）
+let PK_SEL = {};     // 活动 id → 是否勾选
+let PK_ROWS = [];    // 当前勾选活动的行（表格里显示/写入的就是这些）
+// 预览确认页：不写存储、不动卡片
+function openPacketConfirm(){
+  const P = pendingPacket;
+  if (!P) return;
+  const rows = [];
+  allCrownDungeons().forEach(d => {
+    const aid = (d.id === "NameDai-7") ? "80637" : "coronation";
+    const cnt = (d.variants && d.variants.length > 1) ? d.variants.length : 1;
+    for (let vi = 0; vi < cnt; vi++) {
+      const qid = crownQuestIdOf(d, vi);
+      if (!qid) continue;
+      const rec = P.map[qid];
+      const key = crownKeyOf(d, vi);
+      const cur = rec ? rec.c : 0;
+      const old = crownRecOf(key);
+      const base = old ? ((old.base === undefined || old.base === null) ? Math.max(0, old.n || 0) : Math.max(0, old.base)) : cur;
+      rows.push({
+        key: key, aid: aid,
+        name: d.name + ((d.variants && d.variants.length > 1) ? " " + d.variants[vi].name : ""),
+        qid: qid, cur: cur, t: rec ? rec.t : 0, has: !!rec,
+        base: base, baseOrigin: base, plan: crownPlanOf(d), first: !old
+      });
+    }
+  });
+  PK_ALL = rows;
+  PK_SEL = {};
+  rows.forEach(r => { PK_SEL[r.aid] = true; });   // 默认全选（只有本次勾选的会写入）
+  const chips = ACTIVITIES.map(a => {
+    const n = rows.filter(r => r.aid === a.id).length;
+    if (!n) return '<button class="pk-act" disabled title="这次抓包里没有该活动的副本记录">' + a.name + '<i>0</i></button>';
+    return '<button class="pk-act' + (PK_SEL[a.id] ? ' on' : '') + '" data-aid="' + a.id + '" onclick="pkToggleAct(\'' + a.id + '\')">' +
+      a.name + '<i>' + n + '</i></button>';
+  }).join("");
+  openModal('<h3 class="fb-h">抓包数据预览</h3>' +
+    '<p class="fb-tip">读到 <b>' + P.n + '</b> 条副本记录' + (P.at ? '（服务器时间 <b>' + fmtStamp(P.at) + '</b>）' : '') +
+    '。<b>只写入下面勾选的活动</b>，没勾的保持原样。</p>' +
+    '<div class="pk-acts">' + chips + '</div>' +
+    '<label class="chkrow" style="margin:2px 0 6px"><input type="checkbox" id="pkBaseCur" onchange="pkSetBaseMode(\'cur\', this.checked)"> 把起点重置为本次已刷（之前刷的不计入计划，等于从今天重新开始算）</label>' +
+    '<label class="chkrow" style="margin:0 0 8px"><input type="checkbox" id="pkBaseZero" onchange="pkSetBaseMode(\'zero\', this.checked)"> 把起点重置为 0（这张卡从零开始规划，已刷全部计入这份计划）</label>' +
+    '<div class="pk-table" id="pkTableWrap"></div>' +
+    '<p class="fb-tip" style="opacity:.72">「—」= 抓包里没有该副本记录（等于 0 次）。起点默认取本次已刷：你规划前刷的那些不计入计划；若某张卡当初是从 0 开始规划的，把起点改成 0。<br>刚刷的这几把掉落如果还没进库存，记得同步更新库存（截图 / Chaldea），否则剩余会偏低。</p>' +
+    '<div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>' +
+    '<button onclick="confirmPacket()">确认写入</button></div>', "wide");
+  pkRenderTable();
+}
+function pkToggleAct(aid){
+  PK_SEL[aid] = !PK_SEL[aid];
+  const btn = document.querySelector('.pk-act[data-aid="' + aid + '"]');
+  if (btn) btn.classList.toggle("on", !!PK_SEL[aid]);
+  pkRenderTable();
+}
+// 起点口径：keep=沿用原起点（首次导入取本次已刷）/ cur=重置为本次已刷 / zero=重置为 0
+function pkSetBaseMode(mode, on){
+  const curC = document.getElementById("pkBaseCur");
+  const zeroC = document.getElementById("pkBaseZero");
+  if (!on) mode = "keep";
+  if (mode === "cur" && zeroC) zeroC.checked = false;
+  if (mode === "zero" && curC) curC.checked = false;
+  PK_ALL.forEach(r => { r.base = (mode === "cur") ? r.cur : (mode === "zero" ? 0 : r.baseOrigin); });
+  pkRenderTable();
+}
+// 按勾选的活动重画表格
+function pkRenderTable(){
+  const wrap = document.getElementById("pkTableWrap");
+  if (!wrap) return;
+  PK_ROWS = PK_ALL.filter(r => PK_SEL[r.aid]);
+  if (!PK_ROWS.length) {
+    wrap.innerHTML = '<div class="pk-empty">没有勾选任何活动</div>';
+    return;
+  }
+  const body = PK_ROWS.map((r, i) => '<tr>' +
+    '<td>' + r.name + (r.first ? '<span class="pk-new" title="这张卡还没导入过，本次是新写入">新</span>' : '') +
+      '<span class="qid">' + r.qid + '</span></td>' +
+    '<td class="num">' + (r.has ? '<b>' + r.cur + '</b>' : '<span class="pk-none">—</span>') + '</td>' +
+    '<td class="num"><input class="pkbase" data-i="' + i + '" type="number" min="0" step="1" value="' + r.base + '" ' +
+      'oninput="pkRefreshRow(' + i + ')" title="起点：开始执行这份计划时已刷的把数。默认 = 本次读到的已刷（之前刷的算规划外）；若这张卡当初是从 0 开始规划的，改成 0"></td>' +
+    '<td class="num">' + (r.plan > 0 ? r.plan : '—') + '</td>' +
+    '<td class="num" id="pk_left_' + i + '">—</td></tr>').join("");
+  wrap.innerHTML = '<table><thead><tr><th>副本</th><th class="num">已刷</th><th class="num">起点</th><th class="num">计划</th><th class="num">还差</th></tr></thead><tbody>' + body + '</tbody></table>';
+  PK_ROWS.forEach((r, i) => pkRefreshRow(i));
+}
+// 预览里改起点 → 只重算这一行（不写存储）
+function pkRefreshRow(i){
+  const it = PK_ROWS[i];
+  if (!it) return;
+  const inp = document.querySelector('.pkbase[data-i="' + i + '"]');
+  if (inp) it.base = Math.max(0, parseInt(inp.value, 10) || 0);
+  const prog = Math.max(0, it.cur - it.base);
+  const el = document.getElementById("pk_left_" + i);
+  if (el) el.textContent = it.plan > 0 ? Math.max(0, it.plan - prog) : "—";
+}
+// 确认写入：这时才落盘 + 重建卡片（只写勾选的活动）
+function confirmPacket(){
+  const P = pendingPacket;
+  if (!P) return;
+  const zeroOn = !!(document.getElementById("pkBaseZero") || {}).checked;
+  const curOn = !!(document.getElementById("pkBaseCur") || {}).checked;
+  let cnt = 0;
+  PK_ROWS.forEach((it, i) => {
+    const inp = document.querySelector('.pkbase[data-i="' + i + '"]');
+    const base = zeroOn ? 0 : (curOn ? it.cur : Math.max(0, parseInt(inp ? inp.value : it.base, 10) || 0));
+    crownDonePut(it.key, it.cur, P.at, "packet", base);
+    cnt++;
+  });
+  try {
+    localStorage.setItem(PACKET_KEY, JSON.stringify({ at: P.at, n: P.n, s: P.s }));
+  } catch (e) { showToast("数据太大存不下，仅本次打开期间生效"); }
+  PACKET_DATA = null;
+  pendingPacket = null;
+  closeModal();
+  try { rebuildGrid(); recompute(); } catch (e) {}
+  refreshDoneRows();
+  showToast("已写入 " + cnt + " 个副本的已刷次数");
+}
+// 直接应用（跳过确认页；脚本/测试用）
+function applyPacketText(raw){
+  const json = decodePacketText(raw);
+  const list = findUserQuestList(json, 0);
+  if (!list || !list.length) { packetError("文件里找不到 userQuest 表（questId + clearNum）"); return; }
+  let at = 0;
+  try { at = (json && json.cache && json.cache.serverTime) || 0; } catch (e) {}
+  const map = {};
+  list.forEach(e => {
+    const qid = String(e.questId);
+    if (!qid || qid === "undefined") return;
+    map[qid] = { c: parseInt(e.clearNum, 10) || 0, t: parseInt(e.challengeNum, 10) || 0 };
+  });
+  pendingPacket = { at: at, n: list.length, map: map, s: Object.keys(map).map(k => k + ":" + map[k].c + ":" + map[k].t).join("|") };
+  openPacketConfirm();
+  confirmPacket();
+}
+
+// 卡片头部的「已刷 / 进度 / 还差」行（只有配了 questId 的戴冠战副本才出现）
+function doneRowHtml(d){
+  const key = crownKeyOf(d, d.variant || 0);
+  const rec = crownDoneLoad()[key] || null;
+  return '<div class="donerow" data-key="' + key + '" title="已刷 = 游戏内这个副本的通关次数（抓包导入，可手动改/＋1）；起点 = 你开始执行这份计划时的已刷；还差 = 计划 −（已刷 − 起点）">' +
+    '<span class="dlabel">已刷</span>' +
+    '<input class="doneIn" type="number" min="0" step="1" value="' + (rec ? rec.n : 0) + '">' +
+    '<button class="donePlus" title="＋1 次（手动记账）">＋1</button>' +
+    '<span class="dprog"></span>' +
+    '<span class="dgap"></span>' +
+    '<span class="dbase"></span>' +
+    '<button class="doneRebase" title="把起点设为当前已刷：之前刷过的都不再计入这份计划（相当于从今天重新开始算）">以当前为起点</button>' +
+    '<span class="dat">' + (rec && rec.at ? "截至 " + fmtStamp(rec.at) : "未导入") + '</span>' +
+    '</div>';
+}
+// 卡片行刷新：已刷 / 起点 / 计划内进度 / 还差
+function refreshDoneRow(card){
+  const d = card && card._d;
+  const row = card && card.querySelector(".donerow");
+  if (!d || !row) return;
+  const key = row.dataset.key;
+  const ri = card.querySelector(".runsInput");
+  const plan = Math.max(0, parseInt(ri ? ri.value : 0, 10) || 0);
+  const curEl = row.querySelector(".doneIn");
+  const cur = Math.max(0, parseInt(curEl ? curEl.value : 0, 10) || 0);
+  const rec = crownRecOf(key);
+  const base = rec ? ((rec.base === undefined || rec.base === null) ? Math.max(0, rec.n || 0) : Math.max(0, rec.base)) : cur;
+  const prog = Math.max(0, cur - base);
+  const left = plan - prog;
+  const pct = plan > 0 ? Math.min(100, Math.round(prog / plan * 100)) : 0;
+
+  const pg = row.querySelector(".dprog");
+  if (pg) pg.innerHTML = plan > 0
+    ? ('计划内 <b>' + prog + '</b>/<b>' + plan + '</b> · ' + pct + '%')
+    : ('计划内 <b>' + prog + '</b>（还没填计划）');
+  const gp = row.querySelector(".dgap");
+  if (gp) {
+    if (plan <= 0) gp.innerHTML = '';
+    else if (left > 0) gp.innerHTML = '还差 <b>' + left + '</b>';
+    else if (left === 0) gp.innerHTML = '<b>已达标</b>';
+    else gp.innerHTML = '<b>已达标</b> · 超出 ' + (-left);
+  }
+  const bs = row.querySelector(".dbase");
+  if (bs) bs.textContent = '起点 ' + base;
+  const rb = row.querySelector(".doneRebase");
+  if (rb) rb.style.display = (rec && prog > 0) ? "" : "none";
+}
+// 全部卡片行刷新（改起点/导入后统一调用）
+function refreshDoneRows(){
+  document.querySelectorAll("#grid .card").forEach(c => refreshDoneRow(c));
+}
+function bindDoneRow(card){
+  const d = card && card._d;
+  const row = card && card.querySelector(".donerow");
+  if (!d || !row) return;
+  const key = row.dataset.key;
+  const inp = row.querySelector(".doneIn");
+  const put = (v, src) => {
+    const rec = crownDonePut(key, v, 0, src);
+    inp.value = rec.n;
+    refreshDoneRow(card);
+  };
+  inp.addEventListener("input", () => put(inp.value, "manual"));
+  inp.addEventListener("focus", () => inp.select());
+  row.querySelector(".donePlus").addEventListener("click", () => {
+    put((parseInt(inp.value, 10) || 0) + 1, "manual");
+  });
+  row.querySelector(".doneRebase").addEventListener("click", () => {
+    crownDonePut(key, crownRecOf(key) ? crownRecOf(key).n : inp.value, 0, "manual", parseInt(inp.value, 10) || 0);
+    refreshDoneRow(card);
+    recompute();
+  });
+  refreshDoneRow(card);
+}
+
 // 副本条目在 activeDungeons 中的索引（兼容方舟单副本场景）
 function actDunIndex(d){ return activeDungeons().indexOf(d); }
 
@@ -2042,7 +2562,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.54";
+const VERSION = "1.10.68";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -2911,8 +3431,53 @@ const EXCHANGE_VOUCHER = {
   "2027-10": ["蛇眼","太阳皮","勋章","龙之牙","凶骨"],
   "2027-11": ["羽毛","银冠","极光钢","残渣","愚者之锁"]
 };
+// ===== 2026 新年兑换券（跨年特别券）=====
+// 官方公告：1 张换 1 个，5 种材料合计最多 15 次（不按天算、没有月份网格）
+const NY_TICKET = {
+  name: "2026 新年兑换券",
+  pool: ["奇奇神酒", "九十九镜", "金蛋", "煌星", "鬼灯"],
+  cap: 15,
+  store: "fgo_ny2026_v1"
+};
+let nyUnitsCache = null;
+function nyUnits(){
+  if (nyUnitsCache) return nyUnitsCache.slice();
+  const arr = [0, 0, 0, 0, 0];
+  try {
+    const rec = JSON.parse(localStorage.getItem(NY_TICKET.store) || "null");
+    if (rec && Array.isArray(rec.units)) rec.units.slice(0, 5).forEach((n, i) => { arr[i] = Math.max(0, parseInt(n, 10) || 0); });
+  } catch (e) {}
+  nyUnitsCache = arr;
+  return arr.slice();
+}
+function nyUsed(){ return nyUnits().reduce((a, b) => a + b, 0); }
+function nyStore(units){
+  nyUnitsCache = units.slice(0, 5);
+  try { localStorage.setItem(NY_TICKET.store, JSON.stringify({ units: nyUnitsCache, updatedAt: (new Date()).toISOString() })); } catch (e) {}
+  EXCH_CACHE = null;
+  try { recompute(); } catch (e) {}
+}
+function nySet(idx, val){
+  const units = nyUnits();
+  let others = 0;
+  units.forEach((n, i) => { if (i !== idx) others += n; });
+  const room = Math.max(0, NY_TICKET.cap - others);
+  let v = Math.max(0, parseInt(val, 10) || 0);
+  const clipped = v > room;
+  if (clipped) v = room;
+  units[idx] = v;
+  nyStore(units);
+  vRender();
+  if (clipped) showToast("2026 新年兑换券合计上限 " + NY_TICKET.cap + " 张；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
+}
+function nyClear(){ nyStore([0, 0, 0, 0, 0]); vRender(); }
+
 // 当月天数（用于素材交换券数量 = 当月天数 × 4 张/天）
 function monthDays(m){ const p = String(m).split("-").map(Number); return new Date(p[0], p[1], 0).getDate(); }
+// 国服当前月（本地时间）、日服月份→国服月份（+1 年）、券月份是否还没过期
+function cnNowMonth(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function jpMonthToCn(jp){ const p = String(jp).split("-"); return (parseInt(p[0], 10) + 1) + "-" + p[1]; }
+function ticketMonthAlive(jp){ return jpMonthToCn(jp) >= cnNowMonth(); }
 // 券只计「未来月」（严格晚于当前月）：已过去的月份券已经体现在 Chaldea 库存里，再算一次就是双计
 function voucherIsFuture(m){
   const now = new Date();
@@ -2938,6 +3503,14 @@ function ticketUnitsOf(rec){
   while (c.length < 5) c.push(0);
   return c;
 }
+function addNewYearGain(add){
+  const units = nyUnits();
+  units.forEach((n, i) => {
+    if (!(n > 0)) return;
+    const iid = CHALDEA_ITEM_ID[NY_TICKET.pool[i]];
+    if (iid) add(iid, n);   // 新年券 1 张 = 1 个，不乘 4
+  });
+}
 function calcExchange(){
   const act = {};
   const add = (iid, n) => { if (n > 0) act[iid] = (act[iid] || 0) + n; };
@@ -2950,6 +3523,7 @@ function calcExchange(){
       // 券按 Chaldea 规划月份直接计入（plan.tickets 里的月份就是玩家排好的兑换计划，
       // 包括当月：Chaldea 的 items 库存只含已领取部分，规划月份另计一次不是双计）
       const opts = EXCHANGE_VOUCHER[m];
+      if (!ticketMonthAlive(m)) return; // 已过期（国服月份早于本月）的券视为无效，不计入剩余
       const units = ticketUnitsOf(rec); // 张数：新版记录带 units，Chaldea 的 counts 是「天」→ ×4
       if (!opts || !units) return;
       units.forEach((n, idx) => {
@@ -2960,7 +3534,7 @@ function calcExchange(){
         }
       });
     });
-    if (any) return act;
+    if (any) { addNewYearGain(add); return act; }
   }
   // 2) 没有数据文件时，回退到设置里的手动规划 settings.actExchange
   (getSettings().actExchange || []).forEach(en => {
@@ -2971,6 +3545,7 @@ function calcExchange(){
     const d = en.days != null ? Math.max(0, Math.min(cap, parseInt(en.days, 10) || 0)) : cap;
     if (d > 0) add(iid, d * 4);
   });
+  addNewYearGain(add);
   return act;
 }
 
@@ -3394,6 +3969,8 @@ function onChaldeaFile(ev){
 function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
   // 合并四项：库存（导入）/ 活动获取（保底材料 + customItems + 素材交换券）/ 需求（目标−当前）
   const rows = {};
+  let exchMap = {};
+  try { exchMap = rebuildExchCache() || {}; } catch (e) { exchMap = {}; }
   updates.forEach(u => { rows[u.key] = {inv: u.val, old: u.old, act: 0, need: 0}; });
   Object.entries(planAct || {}).forEach(([iid, n]) => {
     const k = ID2KEY[iid];
@@ -3403,11 +3980,12 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
     const k = ID2KEY[iid];
     if (k) (rows[k] = rows[k] || {inv: null, old: 0, act: 0, need: 0}).need += n;
   });
+  Object.keys(rows).forEach(k => { rows[k].exch = exchMap[k] || 0; });
   const actCount = Object.keys(planAct || {}).length;
   const needCount = Object.keys(planNeeds || {}).length;
   const list = Object.entries(rows).sort((a, b) => rankKey(a[0], rows) - rankKey(b[0], rows));
   let html = `<h3 class="fb-h">Chaldea 数据导入确认</h3>` +
-    `<div class="recog-hint" title="库存：数据文件 items；活动获取：启用活动保底材料 + 额外获取（customItems）+ 素材交换券；需求：规划目标练度 − 当前练度；剩余 = 库存 + 活动 − 需求">` +
+    `<div class="recog-hint" title="库存：数据文件 items；活动获取：启用活动保底材料 + 额外获取（customItems）；素材交换券：券页已排（含 2026 新年券）；需求：规划目标练度 − 当前练度；剩余 = 库存 + 活动 + 券 − 需求">` +
     `已解析 <b>${updates.length}</b> 种库存` +
     (actCount ? `、活动获取 <b>${actCount}</b> 种` : "") +
     (needCount ? `、规划需求 <b>${needCount}</b> 种` : "") +
@@ -3424,7 +4002,8 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
     const inv = r.inv != null ? r.inv : 0;
     const need = r.need || 0;
     const act = r.act || 0;
-    const rem = inv + act - need;
+    const exch = r.exch || 0;
+    const rem = inv + act + exch - need;
     html += `<div class="recog-row">` +
       `<img src="${meta.img}" alt="" onerror="this.remove()">` +
       `<span class="rn">${dispName(key)}</span>` +
@@ -3433,7 +4012,7 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
       `需求 <input type="number" min="0" class="chal-need" data-key="${key}" value="${need}">` +
       `库存 <input type="number" min="0" class="chal-inp" data-key="${key}" value="${inv}">` +
       `活动 <input type="number" min="0" class="chal-act" data-key="${key}" value="${act}">` +
-      `剩余 <b class="chal-rem" data-key="${key}">${qp ? fmtNum(rem) : rem}</b>` +
+      `剩余 <b class="chal-rem" data-key="${key}" title="库存 ${inv} + 活动 ${act} + 券 ${exch} − 需求 ${need}">${qp ? fmtNum(rem) : rem}</b>` +
       `</div></div>`;
   });
   if (missing.length) {
@@ -3449,7 +4028,8 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
     const need = Math.max(0, parseInt(document.querySelector(`.chal-need[data-key="${key}"]`).value) || 0);
     const inv = Math.max(0, parseInt(document.querySelector(`.chal-inp[data-key="${key}"]`).value) || 0);
     const act = Math.max(0, parseInt(document.querySelector(`.chal-act[data-key="${key}"]`).value) || 0);
-    const rem = inv + act - need;
+    const exch = rows[key] ? (rows[key].exch || 0) : 0;
+    const rem = inv + act + exch - need;
     const el = document.querySelector(`.chal-rem[data-key="${key}"]`);
     if (el) {
       el.textContent = key === "量子" ? fmtNum(rem) : rem;
@@ -4087,6 +4667,7 @@ function switchExtraVariant(dunId){
     if (dd && saved[dd.id] !== undefined) {
       const ri = c.querySelector(".runsInput");
       if (ri) ri.value = saved[dd.id];
+      refreshDoneRow(c);
     }
   });
   recompute();
@@ -4471,13 +5052,14 @@ function actGain(aid, key){
     // 术冠副本（Crown-Cast-7）本质属于物资活动（80586）同一副本：80586 计入时冠位战不重复计算
     if (aid === "coronation" && d.id === "Crown-Cast-7" && actIncluded("80586")) return;
     if (d.recipe) { g += recipeGain(d, key, aid); return; } // 料理配方：按掉率期望产出（Σ小组换取次数×掉率）
+    const runs = crownEffRunsOf(d, actRunsOf(aid, d)); // 戴冠战：只算「还差」那部分，已刷的掉落已在库存里
     if (d.lottery) {
       // 无限池卡片：按累计逻辑（前10池逐池累加 + 11池起按池10+）计算额外刷取次数的产出
-      g += lotteryGain(actRunsOf(aid, d), key);
+      g += lotteryGain(runs, key);
       return;
     }
     const m = d.mats.find(x => x[0] === key);
-    if (m) g += actRunsOf(aid, d) * ovRate(m, d);
+    if (m) g += runs * ovRate(m, d);
   });
   return g;
 }
@@ -4499,7 +5081,7 @@ function gainDetail(key){
       // 术冠副本（Crown-Cast-7）本质属于物资活动（80586）同一副本：80586 计入时冠位战不重复计
       if (a.id === "coronation" && d.id === "Crown-Cast-7" && actIncluded("80586")) return;
       if (d.recipe) { total += recipeGain(d, key, a.id); return; } // 料理配方：按掉率期望产出
-      const runs = actRunsOf(a.id, d);
+      const runs = crownEffRunsOf(d, actRunsOf(a.id, d)); // 戴冠战只算「还差」，已刷的掉落已在库存里
       if (runs <= 0) return;
       if (d.lottery) { total += lotteryGain(runs, key); return; }
       const mm = d.mats.find(x => x[0] === key);
@@ -4525,7 +5107,7 @@ function crownGain(cls, key){
   let g = 0;
   (list || []).forEach(d => {
     const m = d.mats.find(x => x[0] === key);
-    if (m) g += actRunsOf("coronation", d) * ovRate(m, d);
+    if (m) g += crownEffRunsOf(d, actRunsOf("coronation", d)) * ovRate(m, d);
   });
   return g;
 }
@@ -5308,6 +5890,8 @@ function build(){
           : `<div class="runsctrl">刷取次数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}"> <button class="runsAuto" title="清零：将刷取次数复位为 0 次">↺</button>` +
           `<span class="apleq cardApples" title="按当前御主等级AP上限折算，该柱刷取次数需消耗的金苹果数（40AP/局）">≈ <b>0</b> 金苹果</span></div>`);
     card.appendChild(head);
+    // 戴冠战：卡片头部再挂一行「游戏内已刷」（抓包导入的真实通关次数 + 手动 ＋1）
+    if (crownQuestIdOf(d, d.variant || 0)) { head.classList.add("has-done"); head.insertAdjacentHTML("beforeend", doneRowHtml(d)); }
 
     const bar = document.createElement("div");
     bar.className = "bar";
@@ -5475,6 +6059,7 @@ function build(){
 
     // 卡片控件：刷取次数 / 自动恢复 / 掉率切换 / 排序 / 点击需刷填入
     resetSort(card, d);
+    bindDoneRow(card);
     const runsInput = card.querySelector(".runsInput");
     // 各活动刷取次数即时持久化（actRuns），切换活动/刷新后按「活动+副本」恢复
     const saveActRuns = () => {
@@ -5507,10 +6092,17 @@ function build(){
     };
     runsInput.addEventListener("input", () => {
       d._manualRuns = true;
+      // 戴冠战：从「没填计划」开始填 → 以当前已刷为起点（之前刷的算规划外，不占这份计划）
+      if (crownQuestIdOf(d, d.variant || 0) && crownPlanOf(d) === 0 && (parseInt(runsInput.value, 10) || 0) > 0) {
+        const k = crownKeyOf(d, d.variant || 0);
+        const rc = crownRecOf(k);
+        if (rc && rc.n > 0) crownDonePut(k, rc.n, rc.at, rc.src, rc.n);
+      }
       saveActRuns();
       syncLotteryInput(card);
       // 南海：填了配方换取次数 → 自动把副本把数补到「够用」（只增不减）
       if (d.recipe) syncNanhaiDungeonRuns();
+      refreshDoneRow(card);
       recompute();
     });
     card.querySelector(".runsAuto").addEventListener("click", () => {
@@ -5518,6 +6110,7 @@ function build(){
       runsInput.value = 0;
       saveActRuns();
       syncLotteryInput(card);
+      refreshDoneRow(card);
       recompute();
     });
     const rtBtn = card.querySelector(".ratetoggle");
@@ -5532,7 +6125,8 @@ function build(){
       needEl.addEventListener("click", () => {
         const runs = parseInt(needEl.dataset.runs) || 0;
         if (runs <= 0) return; // 富余/— 不填入
-        runsInput.value = runs;
+        // 戴冠战：需刷是「还要刷多少」，要换算回计划（计划 = 还差 + 已刷进度），否则会被起点再扣一次
+        runsInput.value = crownPlanForWant(d, runs);
         d._manualRuns = true;
         saveActRuns();           // 点击需刷填入亦视为用户设定，即时持久化
         syncLotteryInput(card);  // 无限池/副本卡片换算联动另一张
@@ -5612,7 +6206,7 @@ function recompute(skipBarter){
       const srcInvV = (srcInv ? srcInv.m[srcInv.inv] : m[4]) || 0;
       const srcAct = (srcInv ? srcInv.m[srcInv.inv === 4 ? 6 : 3] : m[6]) || 0;
       // 本副本当前刷取次数：直接从输入框读取（d._runs 在本循环后才赋值，用它会读到上一轮残留值导致 ownGain 算错、需刷被错误扣减变小）
-      const curRunsNow = Math.max(0, parseInt((card.querySelector(".runsInput") || {}).value) || 0);
+      const curRunsNow = crownEffRunsOf(d, Math.max(0, parseInt((card.querySelector(".runsInput") || {}).value) || 0));
       let ownGain = 0; // 本副本当前已设刷取次数的产出（无限池按池数累计/配方卡按小组累计）
       if (d.lottery) ownGain = lotteryGain(curRunsNow, m[0]);
       else if (d.recipe) ownGain = recipeGain(d, m[0], st.curAct);
@@ -5635,7 +6229,7 @@ function recompute(skipBarter){
       needEl.dataset.runs = runs;
       needEl.classList.toggle("clickable", !isCommon && runs > 0); // 富余/— 不可点击
       // 当前已刷：本副本当前刷取次数（runsInput）刷出的该材料数量（无限池按池数累计）
-      const curRunsThis = Math.max(0, parseInt((card.querySelector(".runsInput") || {}).value) || 0);
+      const curRunsThis = crownEffRunsOf(d, Math.max(0, parseInt((card.querySelector(".runsInput") || {}).value) || 0));
       const gainedNow = d.lottery ? lotteryGain(curRunsThis, m[0]) : rate * curRunsThis;
       const nowTxt = (m[0] === "量子" ? fmtNum(Math.round(gainedNow)) : Math.round(gainedNow)) + (m[0] === "量子" ? "M" : "");
       needEl.title = m[0] === "量子"
@@ -5745,7 +6339,8 @@ function recompute(skipBarter){
 
     // 刷取次数：默认 0（不自动填充），由用户手动输入或点击需刷填入；无限池/副本卡片由用户/导入设定
     const runsInput = card.querySelector(".runsInput");
-    let curRuns = Math.max(0, parseInt(runsInput.value) || 0);
+    const planRuns = Math.max(0, parseInt(runsInput.value) || 0);   // 计划把数（输入框显示的就是它）
+    let curRuns = crownEffRunsOf(d, planRuns);                     // 参与计算的次数：戴冠战 = 计划 − 已刷进度（还差）
     if (d.lottery) {
       // 无限池：输入为预期池数，_runs 即池数（lotteryGain 累计用）
       d._runs = curRuns;
@@ -5758,7 +6353,7 @@ function recompute(skipBarter){
     } else if (d.lotteryLink) {
       // 副本卡片（冠位研鑽戦）：输入为副本次数（副本把数），_runs 即把数（副本掉落按把数计）；换算苹果数
       d._runs = curRuns;
-      d._extraRuns = curRuns; // 存档存副本把数
+      d._extraRuns = planRuns; // 存档存计划把数（不是「还差」）
       runsInput.title = "副本次数（副本把数，40AP/把）；与上方预期池数按公式互相换算，改任一边自动计算另一边";
       const apEl = card.querySelector(".lotteryRuns b");
       if (apEl) apEl.textContent = apCap > 0 ? Math.ceil(curRuns * PILLAR_AP / apCap) : 0;
@@ -6056,25 +6651,23 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.54", date: "2026-12-01",
+  { v: "1.10.68", date: "2026-12-01",
     add: [
-      "素材交换券改成填「数量（张）」：每月上限 = 当月天数 × 4，Chaldea 导入的天数自动折算成张数（1 天 = 4 张）",
-      "券页材料改成和材料置换一样的图块：材料图 + 库存 / 最终剩余，点图弹出掉落详情（各活动来源、终章副本、冠位戴冠战九职阶）",
-      "券页顶部固定「本月」速览：本月国服月份、对应日服池、5 个可换材料与已排张数",
-      "入口互跳：主页「素材交换券」放到「材料置换」上方；置换页返回按钮上方加「素材交换券」；券页同位置加「返回材料置换」"
+      "【新功能】抓包导入副本已刷：顶部「导入抓包次数」读取游戏 /login 响应（明文 JSON 或 base64 均可，自动还原 %2B/%3D 转义），从 userQuest 表取各副本的真实通关次数；先出预览（副本 / 已刷 / 起点 / 计划 / 还差），点「确认写入」才生效，取消不改任何数据",
+      "抓包预览可按活动勾选（冠位戴冠战 / 最终物资补给作战 / 终章 / 迦勒底南海大决战 / 冠位名代战 / 真冬的水着特别篇），只有点亮的活动才写入；预览里可逐行改起点，另有「重置为本次已刷」「重置为 0」两个互斥选项整批设定起点",
+      "戴冠战卡片新增「已刷」行：已刷 + 起点 + 计划内进度（x/计划 · 百分比）+ 还差，还差 = 计划 −（已刷 − 起点）；带「以当前为起点」按钮与截至时间，可手动改数或 ＋1 记账",
+      "戴冠战材料计算改用「还差」：已刷那部分掉落已在库存里，不再重复计入刷取产出（剩余 / 需刷 / 苹果折算 / 合计需刷同步）",
+      "素材交换券独立页：13 个月固定窗口（本月 ~ 未来 12 个月），每月 5 个材料按「张」填数量（1 天 = 4 张），过期月份直接隐藏且不计入剩余",
+      "券数量弹窗：材料大图 + 库存 / 最终剩余 + MIN / − / 输入框 / ＋ / MAX，常驻当月天数网格（点第 N 天 = N×4 张）",
+      "新增「2026 新年兑换券」特别券卡（放在 12 月与 1 月之间、淡红底）：1 张换 1 个材料，五种合计上限 15 张，弹窗里没有天数网格",
+      "三页导航改「位置记忆」：从哪个位置进目标页，返回按钮就落在同一位置；三页顶部按钮统一对齐",
+      "券规划（含新年券）可随规划方案一起导出 / 导入"
     ],
     opt: [
-      "券页月份排序改为 本月 → 未来月 → 有记录的过期月，本月那张排在最前面，不会再被过期月挤到后面"
-    ],
-    fix: []
-  },
-  { v: "1.10.53", date: "2026-12-01",
-    add: [
-      "素材交换券独立页：按国服月份列出每月 5 个可换材料，填「天数」就能随时调整，改完立即并入剩余；可导出/导入券方案",
-      "券页同时档出「日服池」月份与每个材料的当前剩余，排券时不用来回翻主表"
-    ],
-    opt: [
-      "同步日服 2026-12 券池（官方 11-30 公布）：永远结冰 / 禁断之页 / 无间齿轮 / 黑曜锐刃 / 励振火药；国服 2026-12 仍是日服 2025-12 的池子（冰块/勋章/小刀/小钟/宵泣之铁桩），未变"
+      "「已填入」高亮由金框改为青绿框（暗 #3fd6c6 / 亮 #0d8b80）+ 12% 底色，金色只留给「本月」等标记，不再一屏撞色",
+      "券页材料改成图块（材料图 + 库存 / 最终剩余），点图看各活动来源；「本月」速览固定在页首",
+      "Chaldea 导入确认页的「剩余」改为含券口径（库存 + 活动 + 券 − 需求），与主页、券页一致",
+      "抓包预览表数值列（已刷 / 起点 / 计划 / 还差）整体居中，表头与数字同一条竖线"
     ],
     fix: []
   },
@@ -6421,31 +7014,31 @@ function vUnitsOf(cnMonth){
   const rec = importedTickets && importedTickets[vKeyOf(cnMonth)];
   return ticketUnitsOf(rec) || [0, 0, 0, 0, 0];
 }
-function vNowCN(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); }
+function vNowCN(){ return cnNowMonth(); }
+function vAddMonth(ym, n){
+  const p = String(ym).split("-").map(Number);
+  const d = new Date(p[0], p[1] - 1 + n, 1);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+}
 function vFT(n){ return String(Math.round(n * 100) / 100); }
 function vMonthsAll(){
-  const set = {};
+  const nowCN = vNowCN(), set = {};
+  // 固定窗口：本月 ~ 未来 12 个月（共 13 个月）。即使还没有券规划也把池子列出来，
+  // 这样「日服刚更新的 12 月池」= 国服一年后的 12 月（如国服 2027-12）一定看得到。
+  for (let i = 0; i <= 12; i++) set[vAddMonth(nowCN, i)] = 1;
   Object.keys(importedTickets || {}).forEach(k => {
     if (!/^\d{6}$/.test(k)) return;
     const jp = k.slice(0, 4) + "-" + k.slice(4);
     if (!EXCHANGE_VOUCHER[jp]) return;
-    set[(parseInt(k.slice(0, 4), 10) + 1) + "-" + k.slice(4)] = 1;
+    set[jpMonthToCn(jp)] = 1;
   });
-  if (!Object.keys(set).length) {
-    const now = new Date();
-    for (let i = 0; i < 12; i++) {
-      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
-      set[d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")] = 1;
-    }
-  }
-  return Object.keys(set).sort();
+  // 已过期的月份直接不列（数据也按无效处理）
+  return Object.keys(set).filter(m => m >= nowCN).sort();
 }
-// 月份排序：本月最前（一眼能看到这个月能换什么）→ 未来月升序 → 有记录的过期月
+// 月份排序：本月最前（一眼能看到这个月能换什么）→ 未来月升序
 function vMonths(){
-  const nowCN = vNowCN(), all = vMonthsAll();
-  return all.filter(m => m === nowCN)
-    .concat(all.filter(m => m > nowCN))
-    .concat(all.filter(m => m < nowCN && vUnitsOf(m).some(n => n > 0)).sort().reverse());
+  const nowCN = vNowCN();
+  return vMonthsAll().filter(m => m >= nowCN);
 }
 function vMatRow(k){
   // 用 matSrc 找材料的真实来源行（普通材料在表里、柱子材料在 DUNGEONS 里，列位不同）
@@ -6509,18 +7102,22 @@ function vRender(){
       : '本月（国服 ' + nowCN + '）的券池还没收录，暂时不能在这里排。';
   }
   const months = vMonths();
-  let html = "", tot = 0;
+  let html = "", tot = 0, totMonth = 0, nyDone = false;
   const per = {};
+  const nyU = nyUnits(), nyTot = nyU.reduce((a, b) => a + b, 0);
+  if (nyTot) { tot += nyTot; NY_TICKET.pool.forEach((m, i) => { if (nyU[i]) per[m] = (per[m] || 0) + nyU[i]; }); }
   months.forEach(cm => {
+    if (!nyDone && cm.slice(5) === "01") { html += nyCardHTML(); nyDone = true; }
     const pool = vPoolOf(cm);
     const units = vUnitsOf(cm);
     const days = monthDays(cm), cap = days * 4;
     const used = units.reduce((a, b) => a + b, 0);
     tot += used;
-    const cls = cm === nowCN ? "cur" : (cm < nowCN ? "past" : "");
+    totMonth += used;
+    const cls = cm === nowCN ? "cur" : "";
     html += '<div class="vmonth ' + cls + '">'
       + '<div class="vmhead"><b>国服 ' + cm + '</b>'
-      + (cm === nowCN ? '<span class="vtag">本月</span>' : (cm < nowCN ? '<span class="vtag">已过期</span>' : ''))
+      + (cm === nowCN ? '<span class="vtag">本月</span>' : '')
       + '<span class="vmbar">已排 <b>' + used + '</b>/' + cap + ' 张 · ' + vFT(used / 4) + ' 天</span></div>'
       + '<span class="vmsub">日服池 ' + vJpOf(cm) + (pool ? '' : '（页面没有这个月的池子，换不了）') + '</span>';
     if (pool) {
@@ -6537,7 +7134,7 @@ function vRender(){
           + '<input class="vnum" type="number" min="0" max="' + cap + '" step="1" value="' + n + '" '
           + 'onchange="vSetUnits(\'' + cm + '\',' + i + ',this.value)" '
           + 'onkeydown="if(event.key===\'Enter\'){this.blur();}" title="填这个材料的券数量（张），0～' + cap + '；本月合计不超过 ' + cap + ' 张">'
-          + '<div class="vday">' + (n ? vFT(n / 4) + ' 天' : '—') + '</div>'
+          + '<div class="vday" title="点开：材料图 / 库存 / 剩余，并按天数快速填" onclick="vOpenQty(\'' + cm + '\',' + i + ')">' + (n ? vFT(n / 4) + ' 天' : '—') + '</div>'
           + '</div>';
       });
       html += '</div>';
@@ -6546,22 +7143,154 @@ function vRender(){
     }
     html += '</div>';
   });
+  if (!nyDone) html += nyCardHTML();
   box.innerHTML = html;
   const mats = Object.keys(per).sort((a, b) => per[b] - per[a]);
   if (sum) {
-    sum.innerHTML = '共 <b>' + months.length + '</b> 个月 · 已排 <b>' + tot + '</b> 张（' + vFT(tot / 4) + ' 天）'
+    sum.innerHTML = '共 <b>' + months.length + '</b> 个月 ＋ 新年券 · 已排 <b>' + tot + '</b> 张（月度 '
+      + vFT(totMonth / 4) + ' 天' + (nyTot ? ' ＋ 新年券 ' + nyTot + ' 个' : '') + '）'
       + (mats.length
           ? '<span>　｜　' + mats.slice(0, 6).map(m => dispName(m) + ' ' + per[m] + ' 张').join('，')
             + (mats.length > 6 ? '　等 ' + mats.length + ' 种' : '') + '</span>'
           : '<span>　｜　还没排任何兑换</span>');
   }
 }
+function nyCardHTML(){
+  const units = nyUnits();
+  const used = units.reduce((a, b) => a + b, 0);
+  let cols = "";
+  NY_TICKET.pool.forEach((mat, i) => {
+    const n = units[i] || 0;
+    const info = bMatInfo(mat), meta = metaOf(mat), lack = info.rem < 0;
+    cols += '<div class="vcol' + (n > 0 ? ' on' : '') + '">'
+      + '<div class="dense-item btile vtile" data-vm="' + mat + '" title="' + dispName(mat) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '（点一下看掉落详情）" onclick="openRemJump(this.getAttribute(\'data-vm\'))">'
+      + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
+      + '<div class="dnums"><div class="inv">' + info.inv + '</div><div class="rem ' + (lack ? 'lack' : 'ok') + '">' + info.rem + '</div></div></div>'
+      + '<div class="vnm">' + dispName(mat) + '</div>'
+      + '<input class="vnum" type="number" min="0" max="' + NY_TICKET.cap + '" step="1" value="' + n + '" '
+      + 'onchange="nySet(' + i + ',this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}" title="这张券换几个（1 张 = 1 个），五格合计不超过 ' + NY_TICKET.cap + '">'
+      + '<div class="vday vnyday" title="点开：材料图 / 库存 / 剩余，快捷加减" onclick="nyOpenQty(' + i + ')">' + (n ? n + ' 个' : '—') + '</div>'
+      + '</div>';
+  });
+  return '<div class="vmonth ny">'
+    + '<div class="vmhead"><b>2026 新年兑换券</b><span class="vnytag">跨年</span>'
+    + '<span class="vmbar">已排 <b>' + used + '</b>/' + NY_TICKET.cap + ' 张</span></div>'
+    + '<span class="vmsub">跨年特别券 · 1 张换 1 个 · 五种材料合计上限 ' + NY_TICKET.cap + ' 张</span>'
+    + '<div class="vcols">' + cols + '</div>'
+    + '<div class="vfoot"><span>新年券上限 ' + NY_TICKET.cap + ' 张（不分月份、没有天数）</span>'
+    + '<button class="vclr" onclick="nyClear()" title="把新年券已排的清空">清空</button></div>'
+    + '</div>';
+}
+var _nyq = null;
+function nyOpenQty(idx){ _nyq = idx; nyQtyRender(); }
+function nyQtyInfo(){
+  const idx = _nyq, mat = NY_TICKET.pool[idx];
+  if (!mat) return null;
+  const units = nyUnits(), n = units[idx] || 0;
+  let others = 0;
+  units.forEach((x, i) => { if (i !== idx) others += x; });
+  return { idx: idx, mat: mat, n: n, others: others, room: Math.max(0, NY_TICKET.cap - others) };
+}
+function nyQtyRender(){
+  const d = nyQtyInfo();
+  if (!d) return;
+  const meta = metaOf(d.mat), info = bMatInfo(d.mat);
+  openModal(
+    "<h3>" + dispName(d.mat) + "</h3>"
+    + '<div class="vq">'
+    + '<div class="bigwrap reg-bigwrap"><img class="regedit-big" src="' + (meta.img || "") + '" alt="" onerror="this.remove()"></div>'
+    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.rem < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
+    + '<div class="vq-row">'
+    + '<button class="vq-minmax" onclick="nyQtyMin()" title="清零">MIN</button>'
+    + '<button class="vq-step" onclick="nyQtyStep(-1)" title="减少 1 张">−</button>'
+    + '<input class="vq-in" id="nyqIn" type="number" min="0" max="' + d.room + '" step="1" value="' + d.n + '" onchange="nyQtySet(this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}">'
+    + '<button class="vq-step" onclick="nyQtyStep(1)" title="增加 1 张">＋</button>'
+    + '<button class="vq-minmax" onclick="nyQtyMax()" title="填满剩余额度">MAX</button>'
+    + '</div>'
+    + '<div class="vq-days">= ' + d.n + ' 个<span class="vq-tip">（新年券 1 张换 1 个，没有按天选）</span></div>'
+    + '<div class="vq-note">2026 新年兑换券：五种材料合计上限 ' + NY_TICKET.cap + ' 张'
+    + (d.others ? '（其他材料已占 ' + d.others + ' 张，这里最多 ' + d.room + ' 张）' : "") + "</div>"
+    + "</div>"
+    + '<button class="cdedit-x" title="关闭" onclick="closeModal()">✕</button>',
+    "cd-modal"
+  );
+}
+function nyQtySet(val){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, val); nyQtyRender(); }
+function nyQtyStep(s){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.n + s); nyQtyRender(); }
+function nyQtyMin(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, 0); nyQtyRender(); }
+function nyQtyMax(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.room); nyQtyRender(); }
+
+/* ===== 券数量编辑弹窗：材料图 / 库存·剩余 / − MIN MAX ＋ / 按天选 ===== */
+var _vq = null;
+function vOpenQty(cm, idx){
+  _vq = { cm: cm, idx: idx };
+  vQtyRender();
+}
+function vQtyInfo(){
+  if (!_vq) return null;
+  const cm = _vq.cm, idx = _vq.idx;
+  const pool = vPoolOf(cm) || [], mat = pool[idx];
+  if (!mat) return null;
+  const units = vUnitsOf(cm), n = units[idx] || 0;
+  let others = 0;
+  units.forEach((x, i) => { if (i !== idx) others += x; });
+  const days = monthDays(cm), cap = days * 4;
+  return { cm: cm, idx: idx, mat: mat, n: n, others: others, days: days, cap: cap, room: Math.max(0, cap - others) };
+}
+function vQtyRender(){
+  const d = vQtyInfo();
+  if (!d) return;
+  const meta = metaOf(d.mat), info = bMatInfo(d.mat);
+  let grid = "";
+  for (let i = 0; i <= d.days; i++){
+    const on = (d.n === i * 4);
+    const near = (!on && d.n % 4 !== 0 && i === Math.floor(d.n / 4));
+    grid += '<button class="vq-dbtn' + (on ? " on" : near ? " near" : "") + '" onclick="vQtyPickDay(' + i + ')" title="' + i + ' 天 = ' + (i * 4) + ' 张">' + i + "</button>";
+  }
+  openModal(
+    "<h3>" + dispName(d.mat) + "</h3>"
+    + '<div class="vq">'
+    + '<div class="bigwrap reg-bigwrap"><img class="regedit-big" src="' + (meta.img || "") + '" alt="" onerror="this.remove()"></div>'
+    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.rem < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
+    + '<div class="vq-row">'
+    + '<button class="vq-minmax" onclick="vQtyMin()" title="清零">MIN</button>'
+    + '<button class="vq-step" onclick="vQtyStep(-1)" title="减少 1 张">−</button>'
+    + '<input class="vq-in" id="vqIn" type="number" min="0" max="' + d.room + '" step="1" value="' + d.n + '" onchange="vQtySet(this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}">'
+    + '<button class="vq-step" onclick="vQtyStep(1)" title="增加 1 张">＋</button>'
+    + '<button class="vq-minmax" onclick="vQtyMax()" title="填满本月剩余额度">MAX</button>'
+    + "</div>"
+    + '<div class="vq-days">= ' + (d.n ? vFT(d.n / 4) : "0") + ' 天<span class="vq-tip">（点下面天数直接填：N 天 = N × 4 张）</span></div>'
+    + '<div class="vq-grid" id="vqGrid">' + grid + "</div>"
+    + '<div class="vq-note">国服 ' + d.cm + " 共 " + d.days + " 天 · 本月上限 " + d.cap + " 张"
+    + (d.others ? "（其他材料已占 " + d.others + " 张，这里最多 " + d.room + " 张）" : "") + "</div>"
+    + "</div>"
+    + '<button class="cdedit-x" title="关闭" onclick="closeModal()">✕</button>',
+    "cd-modal"
+  );
+}
+function vQtySet(val){
+  const d = vQtyInfo(); if (!d) return;
+  vSetUnits(d.cm, d.idx, val);
+  vQtyRender();
+}
+function vQtyStep(s){
+  const d = vQtyInfo(); if (!d) return;
+  vSetUnits(d.cm, d.idx, d.n + s);
+  vQtyRender();
+}
+function vQtyMin(){ const d = vQtyInfo(); if (!d) return; vSetUnits(d.cm, d.idx, 0); vQtyRender(); }
+function vQtyMax(){ const d = vQtyInfo(); if (!d) return; vSetUnits(d.cm, d.idx, d.room); vQtyRender(); }
+function vQtyPickDay(n){
+  const d = vQtyInfo(); if (!d) return;
+  vSetUnits(d.cm, d.idx, n * 4);   // 点第 N 天 → N × 4 张；原来非整数天（如 11.5 天）也会变回整数天
+  vQtyRender();
+}
 function vTip(msg, title){
   openModal('<h3 class="fb-h">' + (title || "素材交换券") + '</h3><p class="fb-tip">' + msg + '</p>'
     + '<button class="mclose" onclick="closeModal()">知道了</button>');
 }
 function vPlanExport(){
-  const data = { app: "fgo-voucher-plan", ver: 2, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {} };
+  const data = { app: "fgo-voucher-plan", ver: 3, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）；ny=2026新年券（1 张 = 1 个，上限 15）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {}, ny: nyUnits() };
   const txt = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = "素材交换券方案_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
@@ -6596,6 +7325,13 @@ function vPlanImport(input){
       clean[k] = { units: u, counts: u.map(n => Math.round(n / 4)) };
     });
     importedTickets = clean;
+    if (Array.isArray(o.ny)) {
+      const ny = [0, 0, 0, 0, 0];
+      o.ny.slice(0, 5).forEach((n, i) => { ny[i] = Math.max(0, parseInt(n, 10) || 0); });
+      let acc = 0;
+      ny.forEach((n, i) => { const room = Math.max(0, NY_TICKET.cap - acc); ny[i] = Math.min(n, room); acc += ny[i]; });
+      nyStore(ny);
+    }
     vSave();
     vRender();
     vTip("已导入 <b>" + Object.keys(clean).length + "</b> 个月、合计 <b>" + Object.keys(clean).reduce((a, k) => a + clean[k].units.reduce((x, y) => x + y, 0), 0) + "</b> 张券，剩余已按新券重算"
@@ -6622,7 +7358,59 @@ function openVoucher(){
   try { history.replaceState(null, "", "#voucher"); } catch (e) {}
   window.scrollTo(0, 0);
 }
-function vGoBarter(){ closeVoucher(); openBarter(); }
+/* ===== 三页互跳：按钮位置记忆 =====
+   规则：从 A 页第 i 个位置点进 B 页，B 页同一个位置就是「返回 A 页」，另一个位置放剩下的第三页。
+   所以「点进来的按钮」和「退回去的按钮」永远在同一个位置，不用找。 */
+var NAV = { from: "main", slot: 1 };
+var NAV_LBL = { main: "刷取计算器", barter: "材料置换", voucher: "素材交换券" };
+var NAV_CANON = { main: ["voucher", "barter"], barter: ["voucher", "main"], voucher: ["barter", "main"] };
+function vPageNow(){
+  const v = document.getElementById("voucherSection"), b = document.getElementById("barterSection");
+  if (v && v.style.display !== "none") return "voucher";
+  if (b && b.style.display !== "none") return "barter";
+  return "main";
+}
+function navEls(pg){
+  const pre = pg === "main" ? "mNav" : pg === "barter" ? "bNav" : "vNav";
+  return [document.getElementById("pre0".replace("pre", pre)), document.getElementById("pre1".replace("pre", pre))];
+}
+function navLabel(to, back){
+  if (to === "main") return "← 返回刷取计算器";
+  return (back ? "← 返回" : "") + NAV_LBL[to];
+}
+function goPage(to){
+  const cur = vPageNow();
+  if (cur === "voucher") closeVoucher();
+  else if (cur === "barter") closeBarter();
+  if (to === "barter") openBarter();
+  else if (to === "voucher") openVoucher();
+  renderNav();
+}
+function navTo(to, slot){
+  const cur = vPageNow();
+  if (to === cur) return;
+  NAV = { from: cur, slot: slot };
+  goPage(to);
+}
+function renderNav(){
+  const cur = vPageNow(), els = navEls(cur);
+  let spec;
+  if (NAV.from && NAV.from !== cur) {
+    const other = ["main", "barter", "voucher"].filter(x => x !== cur && x !== NAV.from)[0];
+    spec = [null, null];
+    spec[NAV.slot] = { to: NAV.from, back: true };
+    spec[1 - NAV.slot] = { to: other, back: other === "main" };
+  } else {
+    spec = NAV_CANON[cur].map(t => ({ to: t, back: t === "main" }));
+  }
+  els.forEach((el, i) => {
+    const sp = spec[i];
+    if (!el || !sp) return;
+    el.textContent = navLabel(sp.to, sp.back);
+    el.setAttribute("onclick", "navTo('" + sp.to + "'," + i + ")");
+    el.title = (sp.back ? "回到" : "去") + NAV_LBL[sp.to];
+  });
+}
 function closeVoucher(){
   const sec = document.getElementById("voucherSection");
   if (sec) sec.style.display = "none";
@@ -7581,6 +8369,7 @@ try {
   if (location.hash === "#barter" || localStorage.getItem("fgo_barter_page") === "1") openBarter();
   else if (location.hash === "#voucher" || localStorage.getItem("fgo_voucher_page") === "1") openVoucher();
 } catch(e){}
+try { renderNav(); } catch(e){}
 document.getElementById("userLvl").addEventListener("input", () => {
   updateAppleInfo();
   recompute();
