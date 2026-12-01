@@ -188,6 +188,17 @@
   }
   .card .var-btn:hover{color:var(--gold); border-color:var(--gold); border-style:solid;}
   .card .var-btn::before{content:"变种："; opacity:.75;}
+  /* Extra 冠位战变种切换（移到「已刷」行最左侧，金框实心，一眼能看到） */
+  .card-head .donerow .varSwitch{
+    margin-right:auto; width:auto; min-height:24px; padding:0 10px;
+    display:inline-flex; align-items:center; gap:5px;
+    background:rgba(232,182,76,.14); border:1px solid var(--gold); color:var(--gold);
+    border-radius:7px; cursor:pointer; font-size:12px; font-weight:700; line-height:1; white-space:nowrap;
+  }
+  .card-head .donerow .varSwitch:hover{background:var(--gold); color:#1a1205;}
+  .card-head .donerow .varSwitch .vi{font-size:13px; font-weight:400;}
+  html.light .card-head .donerow .varSwitch{background:rgba(180,132,20,.16); color:#8a6410; border-color:#b4841a;}
+  html.light .card-head .donerow .varSwitch:hover{background:#b4841a; color:#fff;}
   /* 80614 料理配方卡（套用无限池配置形式：掉率列 + 4 小组按钮切换） */
   .card-head .pool-btn img{width:16px; height:16px; object-fit:contain; vertical-align:-3px; margin-right:3px;}
   .card tr.rtop .mname{color:var(--gold); font-weight:700;}
@@ -2255,7 +2266,13 @@ function applyPacketText(raw){
 function doneRowHtml(d){
   const key = crownKeyOf(d, d.variant || 0);
   const rec = crownDoneLoad()[key] || null;
+  // Extra 冠位战（火/地、風/水）两副本掉落相同 → 切换按钮放在本行最左侧，金框常显
+  const swap = (d.variants && d.variants.length > 1)
+    ? '<button class="varSwitch" onclick="switchExtraVariant(\'' + d.id + '\')" title="切换副本变种：两副本掉落完全相同，刷取次数与「已刷」各自独立记账">' +
+      '<span class="vi">⇄</span>切到 ' + d.variants[(d.variant + 1) % d.variants.length].name + '</button>'
+    : '';
   return '<div class="donerow" data-key="' + key + '" title="已刷 = 游戏内这个副本的通关次数（抓包导入，可手动改/＋1）；起点 = 你开始执行这份计划时的已刷；还差 = 计划 −（已刷 − 起点）">' +
+    swap +
     '<span class="dlabel">已刷</span>' +
     '<input class="doneIn" type="number" min="0" step="1" value="' + (rec ? rec.n : 0) + '">' +
     '<button class="donePlus" title="＋1 次（手动记账）">＋1</button>' +
@@ -2571,7 +2588,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.71";
+const VERSION = "1.10.72";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -6053,18 +6070,7 @@ function build(){
     table.appendChild(tbody);
     card.appendChild(table);
 
-    // Extra 变种副本：掉落配置下方显示切换按钮（对端变种名），点击切换掉落表（刷取次数共享）
-    if (d.variants && d.variants.length > 1) {
-      const varbar = document.createElement("div");
-      varbar.className = "varbar";
-      const btn = document.createElement("button");
-      btn.className = "var-btn";
-      btn.textContent = d.variants[(d.variant + 1) % d.variants.length].name;
-      btn.title = "切换副本变种：两变种掉落几乎相同，刷取次数共享不变";
-      btn.onclick = () => switchExtraVariant(d.id);
-      varbar.appendChild(btn);
-      card.appendChild(varbar);
-    }
+    // Extra 变种切换按钮已移到「已刷」行最左侧（见 doneRowHtml），此处不再重复渲染
 
     const foot = document.createElement("div");
     foot.className = "card-foot";
@@ -6679,6 +6685,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.72", date: "2026-12-01",
+    add: [],
+    opt: [
+      "ExtraⅠ / ExtraⅡ 冠位战的副本切换按钮（火⇄地、風⇄水）从掉落表下方移到「已刷」那一行的最左侧，金框常显，不用再往下找"
+    ],
+    fix: []
+  },
   { v: "1.10.71", date: "2026-12-01",
     add: [
       "新增「全量文件」：一个 .json 里同时装下账号数据、活动规划、素材交换券、材料置换，导入一次全部还原，不用再一个文件一个文件地导",
