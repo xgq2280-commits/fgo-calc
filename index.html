@@ -439,6 +439,16 @@
   .set-item{display:flex; align-items:center; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); cursor:pointer; font-size:13px; color:var(--text); transition:.15s;}
   .set-item:hover{border-color:var(--gold);}
   .set-item input{width:16px; height:16px; accent-color:var(--gold); flex:none; margin:0; cursor:pointer;}
+  /* 统一导入 / 导出：单选列表 */
+  .imp-list{display:flex; flex-direction:column; gap:8px; margin-bottom:16px;}
+  .imp-item{display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); cursor:pointer; transition:.15s;}
+  .imp-item:hover{border-color:var(--gold);}
+  .imp-item.on{border-color:var(--gold); background:rgba(232,182,76,.10);}
+  .imp-item input{width:16px; height:16px; accent-color:var(--gold); flex:none; margin:3px 0 0; cursor:pointer;}
+  .imp-item .it{display:flex; flex-direction:column; gap:3px; min-width:0;}
+  .imp-item .it b{font-size:13px; font-weight:600; color:var(--text);}
+  .imp-item .it small{font-size:11.5px; color:var(--muted); line-height:1.5;}
+  .imp-badge{display:inline-block; margin-left:6px; padding:0 6px; border-radius:5px; font-size:10.5px; font-weight:700; color:#1b1b1b; background:var(--gold); vertical-align:1px;}
   .modal h3{color:var(--gold); font-size:17px; margin-bottom:14px; letter-spacing:2px;}
   .modal .slots{display:flex; flex-direction:column; gap:10px; margin-bottom:14px;}
   .modal .slot{
@@ -1124,8 +1134,8 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
        AP 价值：每局柱子产出的材料，折算成在<b>普通自由本</b>刷取所需 AP 的总和 = Σ(掉率 × 材料最高效率AP)。点击材料旁的蓝色 AP 值可跳到对应副本。</p>
     <div class="topright">
       <div class="toprow">
-        <button class="iconbtn" onclick="actPlanExport()" title="导出活动规划方案（只含各活动刷取次数与券规划，不含库存）" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导出规划</button>
-        <button class="iconbtn" onclick="document.getElementById('actPlanFile').click()" title="导入活动规划方案" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导入规划</button>
+        <button class="iconbtn" onclick="openExportPicker()" title="导出：当前活动规划方案，或含账号数据/规划/券/置换的全量文件" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导出</button>
+        <button class="iconbtn" onclick="openImportPicker()" title="导入：账号数据 / 活动规划 / 素材交换券 / 材料置换 / 全量文件" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导入</button>
         <button class="iconbtn" id="themeBtn" onclick="toggleTheme()" title="切换白天/夜晚模式">
           <svg class="i-sun" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 16a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0v-2a1 1 0 0 1 1-1zM2 12a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2H3a1 1 0 0 1-1-1zm16 0a1 1 0 0 1 1-1h2a1 1 0 1 1 0 2h-2a1 1 0 0 1-1-1zM4.9 4.9a1 1 0 0 1 1.4 0l1.4 1.4a1 1 0 1 1-1.4 1.4L4.9 6.3a1 1 0 0 1 0-1.4zm11.4 11.4a1 1 0 0 1 1.4 0l1.4 1.4a1 1 0 1 1-1.4 1.4l-1.4-1.4a1 1 0 0 1 0-1.4zM19.1 4.9a1 1 0 0 1 0 1.4l-1.4 1.4a1 1 0 1 1-1.4-1.4l1.4-1.4a1 1 0 0 1 1.4 0zM7.7 16.3a1 1 0 0 1 0 1.4l-1.4 1.4a1 1 0 1 1-1.4-1.4l1.4-1.4a1 1 0 0 1 1.4 0z"/></svg>
           <svg class="i-moon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -1138,6 +1148,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     </div>
   </header>
   <input type="file" id="actPlanFile" accept=".json,application/json" style="display:none" onchange="actPlanImport(this)">
+  <input type="file" id="bundleFile" accept=".json,application/json" style="display:none" onchange="onBundleFile(event)">
 
   <div id="fbDevBox" style="display:none">
     <span>反馈提交地址（海外）</span>
@@ -1170,9 +1181,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     <div class="summary-top">
       <span class="total"><span id="dunCount">8</span> 个副本合计需刷 <b id="grandTotal">0</b> 次<span class="apleq" id="grandApples" title="按当前御主等级AP上限折算，全部刷取次数需消耗的金苹果数（40AP/局）">≈ <b>0</b> 金苹果</span><button class="apple-mode-btn" id="appleModeBtn" onclick="toggleAppleMode()" title="切换统计口径：需求=最少还需消耗多少金苹果；剩余=扣除消耗后用户还剩哪些苹果（从金苹果开始扣）">需求</button></span>
       <button onclick="openArchive()" title="存档管理：4 槽位保存/读取方案">存档</button>
-      <button onclick="importChaldea()" title="导入 Chaldea 导出的数据文件（chaldea-userdata-*.json），自动回填各材料库存数量">导入Chaldea数据</button>
-      <button onclick="uploadScreens()" title="上传游戏内「持有道具一览」截图，自动识别材料库存数量">上传截图识别库存</button>
-      <button onclick="pickPacket()" title="导入游戏抓包文件（/login 响应，base64 或明文 JSON）：读取各副本的真实通关次数，回填戴冠战卡片的「已刷」">导入抓包次数</button>
+      <button onclick="openImportPicker()" title="统一导入：账号数据 / 活动规划 / 素材交换券 / 材料置换 / 抓包次数 / 截图识别 / 全量文件">导入</button>
       <input type="file" id="chaldeaInput" accept=".json,application/json" style="display:none" onchange="onChaldeaFile(event)">
       <input type="file" id="packetInput" accept=".php,.json,.txt,.log,.bin,text/plain,application/json" style="display:none" onchange="onPacketFile(event)">
       <input type="file" id="shotInput" accept="image/*" multiple style="display:none" onchange="onShots(event)">
@@ -1314,7 +1323,6 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
       <button class="swipe-toggle" id="vNav1"></button>
       <span class="bplanbtns">
         <button class="swipe-toggle" onclick="vPlanExport()" title="把当前券规划导出成 .json 备份/分享">导出券方案</button>
-        <button class="swipe-toggle" onclick="document.getElementById('vPlanFile').click()" title="从导出的 .json 恢复券规划">导入券方案</button>
       </span>
       <input type="file" id="vPlanFile" accept=".json,application/json" style="display:none" onchange="vPlanImport(this)">
     </div>
@@ -1340,7 +1348,6 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
       <button class="swipe-toggle" id="bNav1"></button>
       <span class="bplanbtns">
         <button class="swipe-toggle" onclick="bPlanExport()" title="把当前填写的兑换次数导出成 .json 方案文件（含每天每组填的次数）">导出方案</button>
-        <button class="swipe-toggle" onclick="document.getElementById('bPlanFile').click()" title="从之前导出的 .json 方案文件恢复兑换方案">导入方案</button>
       </span>
       <input type="file" id="bPlanFile" accept=".json,application/json" style="display:none" onchange="bPlanImport(this)">
     </div>
@@ -2564,7 +2571,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.70";
+const VERSION = "1.10.71";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3893,6 +3900,7 @@ function onChaldeaFile(ev){
   rd.onload = () => {
     try {
       const data = JSON.parse(rd.result);
+      _lastChaldeaData = data;   // 记住原始数据，导出全量文件时原样带上
       const u = (data.users && data.users[0]) || {};
       const items = u.items || {};
       const updates = [], missing = [];
@@ -6671,6 +6679,17 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.71", date: "2026-12-01",
+    add: [
+      "新增「全量文件」：一个 .json 里同时装下账号数据、活动规划、素材交换券、材料置换，导入一次全部还原，不用再一个文件一个文件地导",
+      "新增统一的「导入」「导出」入口：点开先单选要做什么，再选文件，原来的几个导入按钮全部收进去"
+    ],
+    opt: [
+      "导入列表里「全量文件」置顶标推荐；导入前会列清这份文件里到底有什么（账号数据有无、规划次数、券月份、置换条数），确认后再覆盖",
+      "导出侧同样收成一个菜单：活动规划方案 / 全量文件（全量会带上本次会话导入过的 Chaldea 原始数据）"
+    ],
+    fix: []
+  },
   { v: "1.10.70", date: "2026-12-01",
     add: [],
     opt: [
@@ -7807,6 +7826,209 @@ function bPlanApply(){
   const st = bPlanStats(barterLog);
   closeModal();
   bPlanTip("已导入 <b>" + st.pairs + "</b> 组 · 合计 <b>" + st.runs + "</b> 次，库存已按方案重新算了一遍。顺手核对一下各材料的库存与剩余。");
+}
+/* ===== 统一导入 / 导出 与「全量文件」 ===== */
+let _lastChaldeaData = null;   // 最近一次解析成功的 Chaldea 原始数据；导出全量文件时原样带上
+let _bundleData = null;
+const IMPORT_ITEMS = [
+  { k:"bundle",  t:"全量文件",            d:"账号数据 + 活动规划 + 素材交换券 + 材料置换，一个文件恢复全部", file:"bundleFile" },
+  { k:"chaldea", t:"账号数据（Chaldea）", d:"chaldea-userdata-*.json，回填材料库存与规划需求", file:"chaldeaInput" },
+  { k:"actPlan", t:"活动规划方案",         d:"各活动各副本的刷取次数 + 券规划（「导出」→ 活动规划方案 生成）", file:"actPlanFile" },
+  { k:"voucher", t:"素材交换券方案",       d:"每月「5 选 1」的张数（「导出券方案」生成）", file:"vPlanFile" },
+  { k:"barter",  t:"材料置换方案",         d:"每天每组换几次（「导出方案」生成）", file:"bPlanFile" },
+  { k:"packet",  t:"抓包通关次数",         d:"游戏 /login 响应文件，回填戴冠战卡片的「已刷」次数", file:"packetInput" },
+  { k:"shots",   t:"库存截图识别",         d:"持有道具一览截图，识别材料库存（可多选）", file:"shotInput" }
+];
+function bindImpPick(){
+  document.querySelectorAll('.imp-item').forEach(function(el){
+    if (el.dataset.bound) return;
+    el.dataset.bound = "1";
+    el.addEventListener('click', function(){
+      const nm = el.querySelector('input') ? el.querySelector('input').name : '';
+      document.querySelectorAll('.imp-item').forEach(function(x){
+        if (x === el) return;
+        const xi = x.querySelector('input');
+        if (xi && xi.name === nm) x.classList.remove('on');
+      });
+      el.classList.add('on');
+    });
+  });
+}
+function openImportPicker(){
+  let html = '<h3 class="fb-h">导入</h3>'
+    + '<p class="fb-tip" style="margin:-4px 0 12px;text-align:center">先选要导入的内容（单选），下一步再选文件</p><div class="imp-list">';
+  IMPORT_ITEMS.forEach(function(it, i){
+    html += '<label class="imp-item' + (i === 0 ? " on" : "") + '">'
+      + '<input type="radio" name="impick" value="' + it.k + '"' + (i === 0 ? " checked" : "") + '>'
+      + '<span class="it"><b>' + it.t + (it.k === "bundle" ? '<span class="imp-badge">推荐</span>' : '') + '</b><small>' + it.d + '</small></span></label>';
+  });
+  html += '</div><div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>'
+    + '<button onclick="importPickerGo()">下一步，选择文件</button></div>';
+  openModal(html, "wide");
+  bindImpPick();
+}
+function importPickerGo(){
+  const sel = document.querySelector('input[name="impick"]:checked');
+  const v = sel ? sel.value : "bundle";
+  if (v === "chaldea") { closeModal(); importChaldea(); return; }
+  const it = IMPORT_ITEMS.filter(function(x){ return x.k === v; })[0];
+  closeModal();
+  const inp = document.getElementById(it ? it.file : "bundleFile");
+  if (inp) inp.click();
+}
+function openExportPicker(){
+  openModal('<h3 class="fb-h">导出</h3><p class="fb-tip" style="margin:-4px 0 12px;text-align:center">选要导出的内容</p>'
+    + '<div class="imp-list">'
+    + '<label class="imp-item on"><input type="radio" name="expick" value="plan" checked>'
+    + '<span class="it"><b>活动规划方案</b><small>只含各活动刷取次数 + 券规划，不含库存</small></span></label>'
+    + '<label class="imp-item"><input type="radio" name="expick" value="all">'
+    + '<span class="it"><b>全量文件<span class="imp-badge">推荐</span></b><small>账号数据 + 活动规划 + 素材交换券 + 材料置换，一个文件恢复全部</small></span></label>'
+    + '</div><div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>'
+    + '<button onclick="exportPickerGo()">导出</button></div>', "wide");
+  bindImpPick();
+}
+function exportPickerGo(){
+  const sel = document.querySelector('input[name="expick"]:checked');
+  const v = sel ? sel.value : "plan";
+  closeModal();
+  if (v === "all") bundleExport(); else actPlanExport();
+}
+function _dlJSON(txt, name, toastMsg){
+  let ok = false;
+  try {
+    const blob = new Blob([txt], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); ok = true;
+    setTimeout(function(){ try { URL.revokeObjectURL(a.href); } catch(e){} try { a.remove(); } catch(e){} }, 1500);
+  } catch(e) { ok = false; }
+  if (ok && toastMsg) setTimeout(function(){ showToast(toastMsg); }, 700);
+  return ok;
+}
+function bundleExport(){
+  const st = getSettings();
+  const d = new Date();
+  const data = {
+    app: "fgo-act-bundle", ver: 1, exportedAt: d.toISOString(),
+    chaldea: _lastChaldeaData || null,
+    actPlan: { runs: st.actRuns || {}, exchange: st.actExchange || [], tickets: importedTickets || null },
+    voucher: { tickets: importedTickets || {}, ny: (typeof nyUnits === "function" ? nyUnits() : null) },
+    barter: { log: barterLog || {} }
+  };
+  const txt = JSON.stringify(data);
+  const name = "全量数据_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
+  const ok = _dlJSON(txt, name, _lastChaldeaData ? "已导出全量文件：" + name : "已导出全量文件：" + name + "（本次未导入过账号数据，文件里不含库存）");
+  if (!ok) openModal('<h3 class="fb-h">导出全量文件</h3><p class="fb-tip">浏览器拦住了下载，把下面这段复制出来存成 <b>' + name + '</b> 同样能导入。</p>'
+    + '<textarea class="bplan-ta" readonly>' + txt.replace(/&/g, "&amp;").replace(/</g, "&lt;") + '</textarea>'
+    + '<button class="mclose" onclick="closeModal()">关闭</button>');
+}
+function onBundleFile(ev){
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onerror = function(){ openModal('<h3 class="fb-h">导入全量文件</h3><p class="fb-tip">读不了这个文件，换一个再试。</p><button class="mclose" onclick="closeModal()">关闭</button>'); };
+  rd.onload = function(){
+    let o = null;
+    try { o = JSON.parse(String(rd.result)); }
+    catch(e) { openModal('<h3 class="fb-h">导入全量文件</h3><p class="fb-tip">这不是有效的 JSON 文件。全量文件由「导出 → 全量文件」生成，内容以 <b>{&quot;app&quot;:&quot;fgo-act-bundle&quot;</b> 开头。</p><button class="mclose" onclick="closeModal()">关闭</button>'); return; }
+    if (!o || o.app !== "fgo-act-bundle") { openModal('<h3 class="fb-h">导入全量文件</h3><p class="fb-tip">这不是全量文件（缺少 app 标记）。单个方案请用列表里对应的项导入。</p><button class="mclose" onclick="closeModal()">关闭</button>'); return; }
+    _bundleData = o;
+    const ap = o.actPlan || {}, vc = o.voucher || {}, bt = o.barter || {};
+    let runs = 0;
+    Object.keys(ap.runs || {}).forEach(function(g){
+      const s = ap.runs[g] || {};
+      Object.keys(s).forEach(function(dd){ runs += (parseInt(s[dd], 10) || 0); });
+    });
+    const tkMonths = Object.keys(vc.tickets || ap.tickets || {}).length;
+    const bPairs = Object.keys(bt.log || {}).length;
+    const when = o.exportedAt ? String(o.exportedAt).replace("T", " ").replace("Z", "").slice(0, 19) : "未记录";
+    openModal('<h3 class="fb-h">导入全量文件</h3>'
+      + '<div class="bplan-info">账号数据 <b>' + (o.chaldea ? "有" : "无") + '</b> · 规划 <b>' + runs + '</b> 次 · 券 <b>' + tkMonths + '</b> 个月 · 置换 <b>' + bPairs + '</b> 条</div>'
+      + (o.chaldea ? "" : '<div class="bplan-info bplan-warn">这份文件不含账号数据，导入后库存仍是本机的旧值</div>')
+      + '<p class="fb-tip">文件导出时间 ' + when + '。应用后会<b>整体覆盖</b>本机的库存、刷取次数、券与置换记录，然后自动刷新。</p>'
+      + '<div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>'
+      + '<button class="mclose bplan-b" onclick="applyBundle()">覆盖并应用</button></div>');
+  };
+  rd.readAsText(f, "utf-8");
+}
+// 把一份 Chaldea 原始数据丢进隐藏 input，复用现成的解析 → 等确认页出现 → 直接确认回填
+function applyChaldeaObject(obj){
+  return new Promise(function(resolve){
+    const inp = document.getElementById("chaldeaInput");
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(new File([JSON.stringify(obj)], "bundle-chaldea.json", { type: "application/json" }));
+      inp.files = dt.files;
+      inp.dispatchEvent(new Event("change", { bubbles: true }));
+    } catch(e) { resolve(); return; }
+    let n = 0;
+    const t = setInterval(function(){
+      n++;
+      if (document.querySelectorAll(".chal-inp").length) {
+        clearInterval(t);
+        try { confirmChaldea(); } catch(e) {}
+        setTimeout(resolve, 250);
+      } else if (n > 120) { clearInterval(t); resolve(); }
+    }, 100);
+  });
+}
+function applyBundle(){
+  const o = _bundleData;
+  if (!o) return;
+  closeModal();
+  showToast("正在导入全量数据…");
+  const finish = function(){ _bundleData = null; setTimeout(function(){ location.reload(); }, 900); };
+  const rest = function(){
+    try {
+      const st = getSettings();
+      const ap = o.actPlan || {}, vc = o.voucher || {};
+      if (ap.runs && typeof ap.runs === "object") {
+        const clean = {};
+        Object.keys(ap.runs).forEach(function(g){
+          const src = ap.runs[g];
+          if (!src || typeof src !== "object") return;
+          Object.keys(src).forEach(function(d){
+            const n = parseInt(src[d], 10);
+            if (n > 0) { clean[g] = clean[g] || {}; clean[g][d] = n; }
+          });
+        });
+        st.actRuns = clean;
+        if (Array.isArray(ap.exchange) && ap.exchange.length) st.actExchange = ap.exchange;
+        st.actEnabled = Object.assign({}, st.actEnabled || {});
+        Object.keys(clean).forEach(function(g){ st.actEnabled[g] = true; });
+        st.curActGain = true;
+      }
+      const tk = vc.tickets || ap.tickets;
+      if (tk && typeof tk === "object") {
+        const cleanTk = {};
+        Object.keys(tk).forEach(function(k){
+          if (!/^\d{6}$/.test(k)) return;
+          const u = ticketUnitsOf(tk[k]);
+          if (!u || u.every(function(n){ return !n; })) return;
+          cleanTk[k] = { units: u, counts: u.map(function(n){ return Math.round(n / 4); }) };
+        });
+        importedTickets = cleanTk;
+        try { localStorage.setItem("fgo_tickets_v1", JSON.stringify(cleanTk)); } catch(e) {}
+        EXCH_CACHE = null;
+      }
+      if (Array.isArray(vc.ny)) {
+        const ny = [0, 0, 0, 0, 0];
+        vc.ny.slice(0, 5).forEach(function(n, i){ ny[i] = Math.max(0, parseInt(n, 10) || 0); });
+        let acc = 0;
+        ny.forEach(function(n, i){ const room = Math.max(0, NY_TICKET.cap - acc); ny[i] = Math.min(n, room); acc += ny[i]; });
+        nyStore(ny);
+      }
+      try { localStorage.setItem(SET_KEY, JSON.stringify(st)); } catch(e) {}
+      if (o.barter && o.barter.log && typeof o.barter.log === "object" && Object.keys(o.barter.log).length) {
+        _bPlanData = { log: o.barter.log };
+        try { bPlanApply(); } catch(e) { console.error(e); }
+      }
+    } catch(e) { console.error(e); }
+    finish();
+  };
+  if (o.chaldea) applyChaldeaObject(o.chaldea).then(rest);
+  else rest();
 }
 function buildBarter(){
   const bv = document.getElementById("barterVer");
