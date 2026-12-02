@@ -2600,7 +2600,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.75";
+const VERSION = "1.10.76";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5914,10 +5914,14 @@ function getAllMats(){
   });
 }
 
-// 常规材料页剩余（与 updRegRemain / renderRegDense 一致）：库存 + 活动 − 总需求（需求+追加需求） + 当前活动产出
-function remOf(m){
+// 常规材料页剩余原始值（不取整）：判红/绿统一用它，避免 −0.4 因取整显示成「绿色的 0」
+function remRawOf(m){
   const useAct = getSettings().useAct !== false;
-  return Math.round((m[1]||0) + (useAct ? (m[3]||0) : 0) - ((m[2]||0) + redundOf(m[0])) + includedGain(m[0]));
+  return (m[1]||0) + (useAct ? (m[3]||0) : 0) - ((m[2]||0) + redundOf(m[0])) + includedGain(m[0]);
+}
+// 常规材料页剩余（显示用，取整）：库存 + 活动 − 总需求（需求+追加需求） + 当前活动产出
+function remOf(m){
+  return Math.round(remRawOf(m));
 }
 // 材料悬停提示：库存 / 活动（Chaldea识别）/ 各活动规划产出（活动名+数字，如「终章 262」）/ 需求 / 剩余
 function regTooltip(m, chaldeaRem){
@@ -5969,14 +5973,15 @@ function renderRegDense(list, grid, cls){
     const m = list[i];
     const meta = metaOf(m[0]);
     const inv = m[1] || 0, act = useAct ? (m[3] || 0) : 0, need = (m[2] || 0) + redundOf(m[0]);
-    const rem = Math.round(inv + act - need + includedGain(m[0]));
+    const raw = inv + act - need + includedGain(m[0]); // 判色用原始值，显示取整（与副本卡片同口径）
+    const rem = Math.round(raw);
     const qp = m[0] === "量子";
     const item = document.createElement("div");
     item.className = "dense-item";
     item.title = regTooltip(m);
     item.innerHTML = `<img src="${meta.img}" alt="" onerror="this.remove()" onclick="onMatClick('${m[0]}')">` +
       `<div class="dnums"><div class="inv">${qp ? fmtNum(inv) : inv}</div>` +
-      `<div class="rem ${rem >= 0 ? "ok" : "lack"}">${qp ? fmtNum(rem) : rem}</div></div>`;
+      `<div class="rem ${raw >= 0 ? "ok" : "lack"}">${qp ? fmtNum(rem) : rem}</div></div>`;
     grid.appendChild(item);
   });
 }
@@ -6085,9 +6090,10 @@ function updRegRemain(list, i, root){
     span.className = "reg-remain " + (m[4] >= need ? "ok" : "lack");
     span.title = regTooltip(m, m[4]) + "\n双击查看各活动刷取产出并跳转";
   } else {
-    const val = Math.round(effInv - need + includedGain(m[0]));
+    const raw = effInv - need + includedGain(m[0]); // 判色用原始值（−0.4 也标红），显示仍取整
+    const val = Math.round(raw);
     span.textContent = fmt(val);
-    span.className = "reg-remain " + (val >= 0 ? "ok" : "lack");
+    span.className = "reg-remain " + (raw >= 0 ? "ok" : "lack");
     span.title = regTooltip(m) + "（期望值）\n双击查看各活动刷取产出并跳转";
   }
 }
@@ -6982,6 +6988,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.76", date: "2026-12-03",
+    add: [],
+    opt: [],
+    fix: [
+      "剩余判色口径统一：常规材料列表/密集视图、材料置换、素材交换券页都改为用未取整的原始值判红绿（显示仍取整），不再出现「副本卡片红 0、材料列表绿 0」这种同一材料两种颜色；红 0 现在统一表示还差不到 0.5 个"
+    ]
+  },
   { v: "1.10.75", date: "2026-12-03",
     add: [],
     opt: [],
@@ -7367,15 +7380,16 @@ function barterMin(date, idx){ barterSetQty(date, idx, 0); }
 
 function bMatInfo(k){
   const s = matSrc(k);
-  if (!s) return { inv: 0, rem: 0 };
+  if (!s) return { inv: 0, rem: 0, remRaw: 0 };
   const inv = s.m[s.inv] || 0, need = s.m[s.need] || 0, act = s.m[s.inv === 4 ? 6 : 3] || 0;
-  return { inv: inv, rem: remOf([k, inv, need, act]) };
+  const raw = remRawOf([k, inv, need, act]); // 判色用原始值，显示取整
+  return { inv: inv, rem: Math.round(raw), remRaw: raw };
 }
 function bMatHTML(k, kind){
   const meta = metaOf(k), info = bMatInfo(k);
   const isPay = kind === "pay";
   const txt = isPay ? ("库存 " + info.inv) : ("剩余 " + info.rem);
-  const lack = isPay ? (info.inv < BARTER_LIMIT) : (info.rem < 0);
+  const lack = isPay ? (info.inv < BARTER_LIMIT) : (info.remRaw < 0);
   return '<span class="bmat" title="' + dispName(k) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '">'
     + (meta.img ? '<img src="' + meta.img + '" alt="" onerror="this.remove()">' : '')
     + '<span class="bnm">' + dispName(k) + '</span><span class="bnum' + (lack ? ' lack' : '') + '">' + txt + '</span></span>';
@@ -7517,7 +7531,7 @@ function vRender(){
       pool.forEach((mat, i) => {
         const n = units[i] || 0;
         if (n) per[mat] = (per[mat] || 0) + n;
-        const info = bMatInfo(mat), meta = metaOf(mat), lack = info.rem < 0;
+        const info = bMatInfo(mat), meta = metaOf(mat), lack = info.remRaw < 0;
         html += '<div class="vcol' + (n > 0 ? ' on' : '') + '">'
           + '<div class="dense-item btile vtile" data-vm="' + mat + '" title="' + dispName(mat) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '（点一下看掉落详情）" onclick="openRemJump(this.getAttribute(\'data-vm\'))">'
           + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
@@ -7553,7 +7567,7 @@ function nyCardHTML(){
   let cols = "";
   NY_TICKET.pool.forEach((mat, i) => {
     const n = units[i] || 0;
-    const info = bMatInfo(mat), meta = metaOf(mat), lack = info.rem < 0;
+    const info = bMatInfo(mat), meta = metaOf(mat), lack = info.remRaw < 0;
     cols += '<div class="vcol' + (n > 0 ? ' on' : '') + '">'
       + '<div class="dense-item btile vtile" data-vm="' + mat + '" title="' + dispName(mat) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '（点一下看掉落详情）" onclick="openRemJump(this.getAttribute(\'data-vm\'))">'
       + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
@@ -7591,7 +7605,7 @@ function nyQtyRender(){
     "<h3>" + dispName(d.mat) + "</h3>"
     + '<div class="vq">'
     + '<div class="bigwrap reg-bigwrap"><img class="regedit-big" src="' + (meta.img || "") + '" alt="" onerror="this.remove()"></div>'
-    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.rem < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
+    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.remRaw < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
     + '<div class="vq-row">'
     + '<button class="vq-minmax" onclick="nyQtyMin()" title="清零">MIN</button>'
     + '<button class="vq-step" onclick="nyQtyStep(-1)" title="减少 1 张">−</button>'
@@ -7643,7 +7657,7 @@ function vQtyRender(){
     "<h3>" + dispName(d.mat) + "</h3>"
     + '<div class="vq">'
     + '<div class="bigwrap reg-bigwrap"><img class="regedit-big" src="' + (meta.img || "") + '" alt="" onerror="this.remove()"></div>'
-    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.rem < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
+    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.remRaw < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
     + '<div class="vq-row">'
     + '<button class="vq-minmax" onclick="vQtyMin()" title="清零">MIN</button>'
     + '<button class="vq-step" onclick="vQtyStep(-1)" title="减少 1 张">−</button>'
@@ -8427,7 +8441,7 @@ function bImgFb(img){
 }
 function bTileHTML(k){
   const info = bMatInfo(k), meta = metaOf(k);
-  const lack = info.rem < 0;
+  const lack = info.remRaw < 0;
   const bd = barterDeltaOf(k);
   return '<div class="dense-item btile" data-bk="' + k + '" title="' + dispName(k) + "：库存 " + info.inv + "，剩余 " + info.rem + (bd ? "，材料置换 " + (bd > 0 ? "+" : "") + bd : "") + '">'
     + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)" onclick="onBarterMatClick(&quot;' + k + '&quot;)">' : "")
@@ -8676,7 +8690,7 @@ function bFilteredNames(){
   }).sort(function(a, b){ return bCatRank(a) - bCatRank(b) || bRarRank(a) - bRarRank(b) || bSortIdx(a) - bSortIdx(b); });
 }
 function bPickTileHTML(k){
-  const info = bMatInfo(k), meta = metaOf(k), lack = info.rem < 0;
+  const info = bMatInfo(k), meta = metaOf(k), lack = info.remRaw < 0;
   const sel = (k === bSelKey) ? " sel" : "";
   return '<div class="dense-item btile bmtile' + sel + '" title="' + dispName(k) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '" onclick="bPickMat(&quot;' + k + '&quot;)">'
     + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : "")
@@ -8706,7 +8720,7 @@ document.addEventListener("click", function(e){
 
 function bCardHTML(k, tag, act){
   const info = bMatInfo(k), meta = metaOf(k);
-  const lack = info.rem < 0 ? " lack" : " ok";
+  const lack = info.remRaw < 0 ? " lack" : " ok";
   return '<div class="blackcard" onclick="' + act + '(&quot;' + k + '&quot;)" title="' + dispName(k) + "：库存 " + info.inv + "，剩余 " + info.rem + '">'
     + '<div class="dense-item btile blacktile">' + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : "") + '</div>'
     + '<div class="blackmeta"><div class="bnm2">' + dispName(k) + '</div>'
