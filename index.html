@@ -2600,7 +2600,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.74";
+const VERSION = "1.10.75";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5464,11 +5464,26 @@ function crownCanProduce(cls, key){
   else return false;
   return (list || []).some(d => (d.mats || []).some(x => x[0] === key));
 }
+// 当前是否停在子页（素材交换券 / 材料置换）：子页里「刷取计算器当前活动」不是当前页，跳转按钮必须可点
+function inSubPage(){
+  return (typeof vPageNow === "function") && vPageNow() !== "main";
+}
+// 从子页回到刷取计算器主视图（素材交换券/材料置换都必须关掉，否则主视图仍是隐藏的）
+function leaveSubPage(){
+  const v = document.getElementById("voucherSection");
+  if (v && v.style.display !== "none" && typeof closeVoucher === "function") closeVoucher();
+  const b = document.getElementById("barterSection");
+  if (b && b.style.display !== "none" && typeof closeBarter === "function") closeBarter();
+  vLeaveIfOpen();
+  try { if (typeof renderNav === "function") renderNav(); } catch (e) {}
+}
 function openRemJump(key, allowCur){
   const meta = metaOf(key);
   const st = getSettings();
   const cur = st.curAct || "final";
   const cc = st.coronationClass || "saber";
+  const sub = inSubPage(); // 子页打开弹窗：当前活动按钮不再是「本页」，允许跳回
+  const allow = allowCur || sub;
   const fmt = key === "量子" ? fmtNum : (v => Math.round(v));
   const crownCur = cur === "coronation";
   // 冠位戴冠战：按钮灰色（不可直接选），下方职介图标；标题显示全职介刷取合计
@@ -5477,7 +5492,7 @@ function openRemJump(key, allowCur){
   const crownIcons = CORONATION_CLASSES.map(c => {
     const can = crownCanProduce(c.id, key); // 掉落配置含该材料 → 数量 0 也可点击跳转
     const g = crownGain(c.id, key);
-    const isCur = crownCur && c.id === cc;
+    const isCur = crownCur && c.id === cc && !sub; // 子页打开时当前职介也可点（跳回戴冠战）
     const grey = !can || isCur; // 未配置该材料 或 当前职介 → 灰色不可选
     const on = grey ? "" : `onclick="remJumpToCrown('${c.id}','${key}')"`;
     return `<button class="rj-cls${grey ? " grey" : ""}" ${on} title="${c.name}${can ? " 刷取 " + fmt(g) : " 不产出此材料"}"><img src="${c.icon}" alt="" onerror="this.remove()">${c.name}</button>`;
@@ -5486,10 +5501,11 @@ function openRemJump(key, allowCur){
     const can = actCanProduce(a.id, key); // 活动掉落配置含该材料 → 显示数量（可为 0）且可点击跳转
     const g = actGain(a.id, key);
     const isCur = a.id === cur;
-    const grey = !can || (isCur && !allowCur); // 未配置该材料 → 无数字不可点；当前活动（副本卡弹窗）→ 不可点
+    const grey = !can || (isCur && !allow); // 未配置该材料 → 无数字不可点；当前活动（副本卡弹窗）→ 不可点；子页打开则允许跳回
     const on = grey ? "" : `onclick="remJumpTo('${a.id}','${key}')"`;
     // 当前活动按钮：金色高亮框 + hover 提示「当前活动」
-    return `<button class="rj-btn${grey ? " grey" : ""}${isCur ? " cur" : ""}" ${on} title="${isCur ? "当前活动：" + a.name + "；" : ""}${a.name}${can ? " 刷取 " + fmt(g) : " 该活动不产出此材料"}">${a.name}${can ? ` <b>${fmt(g)}</b>` : ""}</button>`;
+    const curTip = isCur ? (sub ? "返回刷取计算器当前活动：" + a.name + "；" : "当前活动：" + a.name + "；") : "";
+    return `<button class="rj-btn${grey ? " grey" : ""}${isCur ? " cur" : ""}" ${on} title="${curTip}${a.name}${can ? " 刷取 " + fmt(g) : " 该活动不产出此材料"}">${a.name}${can ? ` <b>${fmt(g)}</b>` : ""}</button>`;
   }).join("");
   openModal(
     `<h3>${dispName(key)}</h3>` +
@@ -5508,14 +5524,14 @@ function openRemJump(key, allowCur){
 // 跳到某活动的副本（切换活动 + 滚动到含该材料的副本卡片）
 function remJumpTo(aid, key){
   closeModal();
-  vLeaveIfOpen();
+  leaveSubPage();
   setActivity(aid);
   scrollToDungeon(key);
 }
 // 跳到冠位戴冠战某职介的副本
 function remJumpToCrown(cls, key){
   closeModal();
-  vLeaveIfOpen();
+  leaveSubPage();
   const st = getSettings();
   st.coronationClass = cls;
   localStorage.setItem(SET_KEY, JSON.stringify(st));
@@ -6966,6 +6982,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.75", date: "2026-12-03",
+    add: [],
+    opt: [],
+    fix: [
+      "修复「素材交换券 / 材料置换」页里点材料弹出的掉落跳转窗：原先会把刷取计算器的当前活动当成「当前页」而置灰，停在终章时从这两个页无法跳回终章；现在在这两个子页打开时，当前活动按钮可点，点击会先退出子页再切回该活动并滚到对应副本"
+    ]
+  },
   { v: "1.10.74", date: "2026-12-03",
     add: [
       "南海新增「配方规划器」：点配方卡里的按钮，按当前材料缺口反解「最少刷几把 + 12 组配方各换几次」。内层是两阶段单纯形 LP（不是逐材料贪心），把三色盛料和材料缺口一起约束住，所以能算出真正配得平的最少把数，并可一键写回页面"
