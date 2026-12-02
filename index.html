@@ -2600,7 +2600,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.73";
+const VERSION = "1.10.74";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3787,6 +3787,273 @@ function nanhaiReqRuns(){
     req = next;
   }
   return req;
+}
+
+// ======================= 南海配方规划器（v1.10.74） =======================
+// 为什么不能逐材料贪心：三色盛料 1:1:1 产出，但配方消耗比例不均（菜最重），
+// 某一色见底后另外两色的结余既不能换色也不能换材料，属于纯浪费。
+// 因此必须联合求解：给定材料缺口，求最少刷取把数 N 与各组换取次数 x，满足
+//   ① Σ_j cost_j^s · x_j ≤ 该 N 下的盛料产出 (s = 肉/海鲜/菜)
+//   ② Σ_j rate_j^k · x_j ≥ 缺口_k          （每种材料）
+// N 的可行性单调递增 → 二分 N；每个 N 内层是一次小规模 LP（两阶段单纯形 + Bland 防循环）。
+function nhPlanPools(){
+  const out = [];
+  NANHAI_RECIPE_DUNGEONS.forEach(rd => (rd.pools || []).forEach((p, i) => {
+    const cost = {肉:0, 海鲜:0, 菜:0}, rate = {};
+    (p.cost || []).forEach(c => { cost[c[0]] = (cost[c[0]] || 0) + c[1]; });
+    (p.mats || []).forEach(m => { rate[m[0]] = (rate[m[0]] || 0) + m[1]; });
+    out.push({rdId: rd.id, idx: i, name: p.name, cost: cost, rate: rate});
+  }));
+  return out;
+}
+// 两阶段单纯形（最小化 c·x，约束 A x ≤ b，x ≥ 0）,返回 {ok, x}
+function nhLpMin(A, b, c){
+  const m = A.length, n = c.length;
+  if (m === 0) return {ok: true, x: new Array(n).fill(0)};
+  const cols = n + m + m, T = [];
+  for (let i = 0; i <= m; i++) T.push(new Array(cols + 1).fill(0));
+  const basis = new Array(m);
+  for (let i = 0; i < m; i++) {
+    const sg = b[i] >= 0 ? 1 : -1;
+    for (let j = 0; j < n; j++) T[i][j] = sg * (A[i][j] || 0);
+    T[i][n + i] = sg;
+    T[i][cols] = sg * b[i];
+    if (b[i] < 0) { T[i][n + m + i] = 1; basis[i] = n + m + i; }
+    else basis[i] = n + i;
+  }
+  const pivot = (r, cc) => {
+    const pv = T[r][cc];
+    if (Math.abs(pv) < 1e-12) return;
+    for (let j = 0; j <= cols; j++) T[r][j] /= pv;
+    for (let i = 0; i <= m; i++) {
+      if (i === r) continue;
+      const f = T[i][cc];
+      if (Math.abs(f) < 1e-13) continue;
+      for (let j = 0; j <= cols; j++) T[i][j] -= f * T[r][j];
+    }
+    basis[r] = cc;
+  };
+  const iterate = () => {
+    for (let it = 0; it < 4000; it++) {
+      let ent = -1;
+      for (let j = 0; j < n + m; j++) if (T[m][j] < -1e-9) { ent = j; break; } // 人工变量不再入基
+      if (ent < 0) return true;
+      let r = -1, best = Infinity, bb = Infinity;
+      for (let i = 0; i < m; i++) {
+        if (T[i][ent] <= 1e-9) continue;
+        const rt = T[i][cols] / T[i][ent];
+        if (rt < best - 1e-12 || (Math.abs(rt - best) <= 1e-12 && basis[i] < bb)) { best = rt; r = i; bb = basis[i]; }
+      }
+      if (r < 0) return false; // 无界（本问题不会发生）
+      pivot(r, ent);
+    }
+    return true;
+  };
+  // 阶段一：最小化人工变量之和
+  const arts = [];
+  for (let i = 0; i < m; i++) if (basis[i] >= n + m) arts.push(i);
+  for (const i of arts) for (let j = 0; j <= cols; j++) T[m][j] -= T[i][j];
+  iterate();
+  let artSum = 0;
+  for (const i of arts) if (basis[i] >= n + m) artSum += Math.max(0, T[i][cols]);
+  if (artSum > 1e-6) return {ok: false, x: null};
+  // 阶段二：代回真实目标
+  for (let j = 0; j <= cols; j++) T[m][j] = j < n ? c[j] : 0;
+  T[m][cols] = 0;
+  for (let i = 0; i < m; i++) {
+    const cb = basis[i] < n ? c[basis[i]] : 0;
+    if (Math.abs(cb) < 1e-13) continue;
+    for (let j = 0; j <= cols; j++) T[m][j] -= cb * T[i][j];
+  }
+  iterate();
+  const x = new Array(n).fill(0);
+  for (let i = 0; i < m; i++) if (basis[i] < n) x[basis[i]] = Math.max(0, T[i][cols]);
+  return {ok: true, x: x};
+}
+// 每把原始盛料率（未叠加加成；加成由 nanhaiGainAt 逐段累加）
+function nhPlanBase(){
+  const dun = nanhaiDungeon(), out = {肉:0, 海鲜:0, 菜:0};
+  const eff = (3 + nanhaiEffBoost()) / 3; // ovRate 已含加成，这里要还原成「原始掉率」，加成交给 nanhaiGainAt 逐段累加
+  ((dun && dun.mats) || []).forEach(m => {
+    const s = COST_KEY[m[0]];
+    if (!s) return;
+    const r = ovRate(m, dun);
+    out[s] += r > 0 ? r / (eff || 1) : (m[1] || 0);
+  });
+  return out;
+}
+function nhPlanOut(n){
+  const base = nhPlanBase(), bv = nanhaiBoostVal(), o = {};
+  ["肉", "海鲜", "菜"].forEach(s => { o[s] = nanhaiGainAt(n, bv, base[s]); });
+  return o;
+}
+function nhPlanTargets(pools){
+  const keys = {};
+  pools.forEach(p => Object.keys(p.rate).forEach(k => { keys[k] = 1; }));
+  const curOut = {};
+  pools.forEach(p => {
+    const rn = recipePoolRunsByAid("80614", {id: p.rdId}, p.idx);
+    if (rn > 0) Object.keys(p.rate).forEach(k => { curOut[k] = (curOut[k] || 0) + rn * p.rate[k]; });
+  });
+  const inc = actIncluded("80614");
+  const useAct = getSettings().useAct !== false;
+  const tgt = {};
+  const SKIP = {"量子":1, "睿智的业火":1}; // 量子=QP、业火=EXP，不是可刷满的素材
+  Object.keys(keys).forEach(k => {
+    if (SKIP[k]) return;
+    const s = matSrc(k);
+    if (!s) return;
+    const inv = s.m[s.inv] || 0, need = s.m[s.need] || 0;
+    const act = useAct ? (s.m[s.inv === 4 ? 6 : 3] || 0) : 0;
+    const other = includedGain(k) - (inc ? (curOut[k] || 0) : 0);
+    const gap = need + redundOf(k) - inv - act - other;
+    if (gap > 0.4) tgt[k] = gap; // 不向上取整：页面 rem 走 Math.round，<0.5 的缺口本来就显示为 0
+  });
+  return tgt;
+}
+// 给定 N，求整数解：连续 LP 取目标权重的多个顶点 → 向下取整 → 用剩余盛料逐轮再解 → 按缺口补齐 → 严格校验。
+// 为什么要试多个目标权重：LP 顶点不唯一，同一可行域下不同顶点取整后可能一可行一不可行（贴着盛料上限时尤其明显）。
+function nhPlanAt(pools, target, n){
+  const out = nhPlanOut(n), P = pools.length;
+  const keys = Object.keys(target), money = ["肉", "海鲜", "菜"], TOL = 0.35;
+  const costSum = pools.map(p => p.cost.肉 + p.cost.海鲜 + p.cost.菜);
+  const objs = [
+    costSum,
+    costSum.map((c, j) => c + 2 * pools[j].cost.菜),
+    costSum.map((c, j) => c + 2 * pools[j].cost.肉),
+    costSum.map((c, j) => c + 2 * pools[j].cost.海鲜),
+    new Array(P).fill(0)
+  ];
+  const attempt = (obj) => {
+    const x = new Array(P).fill(0), used = {肉:0, 海鲜:0, 菜:0};
+    const prodOf = () => {
+      const g = {};
+      pools.forEach((p, j) => Object.keys(p.rate).forEach(k => { g[k] = (g[k] || 0) + p.rate[k] * x[j]; }));
+      return g;
+    };
+    for (let round = 0; round < 8; round++) {
+      const g = prodOf();
+      const A = [], b = [];
+      let done = true;
+      for (const mo of money) {
+        if (out[mo] - used[mo] < -0.5) return null;
+        A.push(pools.map(p => p.cost[mo])); b.push(out[mo] - used[mo] + 1e-9);
+      }
+      for (const k of keys) {
+        const need = target[k] - TOL - (g[k] || 0);
+        if (need > 1e-6) done = false;
+        A.push(pools.map(p => -(p.rate[k] || 0))); b.push(-Math.max(0, need));
+      }
+      if (done) break;
+      const r = nhLpMin(A, b, obj);
+      if (!r.ok) return null;
+      let added = 0;
+      for (let j = 0; j < P; j++) {
+        const inc = Math.floor(r.x[j] + 1e-7);
+        if (inc > 0) { x[j] += inc; added += inc; money.forEach(mo => { used[mo] += pools[j].cost[mo] * inc; }); }
+      }
+      if (!added) break;
+    }
+    // 收尾：零星缺口按「单位成本最低」补整批（受盛料余量约束）
+    for (let it = 0; it < 200; it++) {
+      const g = prodOf();
+      let worst = null, gap = 0;
+      keys.forEach(k => { const d = target[k] - TOL - (g[k] || 0); if (d > gap + 1e-6) { gap = d; worst = k; } });
+      if (!worst) break;
+      let pick = -1, pc = Infinity, pAdd = 0, bestOver = 0;
+      for (let j = 0; j < P; j++) {
+        const a = pools[j].rate[worst] || 0;
+        if (a <= 0) continue;
+        const add = Math.ceil(gap / a - 1e-9);
+        let over = 0;
+        for (const mo of money) over = Math.max(over, used[mo] + pools[j].cost[mo] * add - out[mo]);
+        if (over > 0.5) continue;
+        const c = costSum[j] / a;
+        if (c < pc) { pc = c; pick = j; pAdd = add; bestOver = over; }
+      }
+      if (pick < 0) return null;
+      x[pick] += pAdd;
+      money.forEach(mo => { used[mo] += pools[pick].cost[mo] * pAdd; });
+    }
+    const g = prodOf();
+    for (const k of keys) if ((g[k] || 0) < target[k] - TOL - 1e-6) return null;
+    for (const mo of money) if (used[mo] > out[mo] + 0.5) return null;
+    return {n: n, x: x, out: out, used: used, produced: g};
+  };
+  for (const obj of objs) { const r = attempt(obj); if (r) return r; }
+  return null;
+}
+function nhPlanBest(pools, target){
+  if (!Object.keys(target).length) return {n: 0, x: pools.map(() => 0), out: nhPlanOut(0), used: {肉:0, 海鲜:0, 菜:0}, produced: {}};
+  let hi = 8, hiRes = null;
+  while (hi <= 8192) {
+    hiRes = nhPlanAt(pools, target, hi);
+    if (hiRes) break;
+    hi = Math.ceil(hi * 1.6);
+  }
+  if (!hiRes) return null;
+  let lo = 1;
+  // 二分最小可行 N（可行性对 N 单调）
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (nhPlanAt(pools, target, mid)) hi = mid; else lo = mid + 1;
+  }
+  return nhPlanAt(pools, target, lo);
+}
+function closeNhPlanner(){
+  const el = document.getElementById("nhPlanModal");
+  if (el) el.remove();
+}
+function nhPlanApply(){
+  const p = window.__nhPlan;
+  if (!p) return;
+  saveActRunsFor("80614", NANHAI_DUNGEONS[0].id, p.n);
+  p.pools.forEach((q, j) => { saveActRunsFor("80614", q.rdId + "@" + q.idx, p.x[j] || 0); });
+  closeNhPlanner();
+  recompute();
+  try { renderNanhai ? renderNanhai() : null; } catch(e){}
+}
+function openNhPlanner(){
+  closeNhPlanner();
+  const pools = nhPlanPools();
+  const target = nhPlanTargets(pools);
+  const res = nhPlanBest(pools, target);
+  const curRuns = actRunsOf("80614", NANHAI_DUNGEONS[0]);
+  const money = ["肉", "海鲜", "菜"];
+  let body = "";
+  if (!res) {
+    body = `<div style="color:#ff9b9b;margin:8px 0">当前材料缺口无法用南海配方覆盖（可能存在只能靠其它活动/券补的材料）。</div>`;
+  } else {
+    const rows = pools.map((p, j) => ({p: p, c: res.x[j] || 0})).filter(o => o.c > 0).sort((a, b) => b.c - a.c);
+    const ratios = money.map(s => ({s: s, use: res.used[s], out: res.out[s], r: res.out[s] > 0 ? res.used[s] / res.out[s] : 0}));
+    const bn = ratios.slice().sort((a, b) => b.r - a.r)[0];
+    body = `
+      <div style="margin:10px 0 6px">最少刷取：<b style="color:#ffd479;font-size:18px">${res.n}</b> 把（当前 ${curRuns} 把，省 ${Math.max(0, curRuns - res.n)} 把 ≈ ${fmtInt(Math.max(0, curRuns - res.n) * 40 / 148)} 金苹果）</div>
+      <div style="margin:6px 0 10px">${ratios.map(o => `<span style="margin-right:14px;color:${o.r > 0.985 ? "#ff9b9b" : "#9be7a6"}">${o.s} ${fmtInt(o.use)} / ${fmtInt(o.out)}（${(o.r * 100).toFixed(1)}%）</span>`).join("")}
+        <span style="color:#c9b8ff">瓶颈：${bn.s}</span></div>
+      <div style="max-height:230px;overflow:auto;border-top:1px solid #3a3a4a;border-bottom:1px solid #3a3a4a;padding:6px 0">
+        ${rows.map(o => `<div style="display:flex;justify-content:space-between;padding:3px 0"><span>${o.p.name}</span><b style="color:#8ee59a">${fmtInt(o.c)} 次</b></div>`).join("")}
+      </div>
+      <div style="margin-top:8px;font-size:12px;color:#9a9aae">本次只为 ${Object.keys(target).length} 种仍有缺口的材料配料（其余材料已由其它活动 / 券补足）；三色盛料按此配比恰好用尽，换个配比就会有一色先见底、其余两色白刷。</div>`;
+  }
+  const div = document.createElement("div");
+  div.id = "nhPlanModal";
+  div.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center";
+  div.innerHTML = `<div style="width:min(560px,92vw);max-height:86vh;overflow:auto;background:#22222c;color:#e8e8f0;border:1px solid #44445a;border-radius:12px;padding:16px;font-size:14px;line-height:1.6">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:16px">南海配方规划器</b>
+        <span style="cursor:pointer;color:#9a9aae" onclick="closeNhPlanner()">✕</span>
+      </div>
+      <div style="font-size:12px;color:#9a9aae;margin-top:4px">按当前材料缺口反解：最少刷多少把 + 12 组配方各换几次（盛料三色配平，不是逐材料贪心）</div>
+      ${body}
+      <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px">
+        <button onclick="closeNhPlanner()" style="padding:6px 14px;border-radius:8px;border:1px solid #44445a;background:#2c2c38;color:#cfcfe0;cursor:pointer">关闭</button>
+        ${res ? `<button onclick="nhPlanApply()" style="padding:6px 14px;border-radius:8px;border:1px solid #6a5cff;background:#4b3fd6;color:#fff;cursor:pointer">应用到页面</button>` : ""}
+      </div>
+    </div>`;
+  div.addEventListener("click", e => { if (e.target === div) closeNhPlanner(); });
+  document.body.appendChild(div);
+  window.__nhPlan = res ? {n: res.n, x: res.x, pools: pools} : null;
 }
 
 // 注：Chaldea 导入时不再累加无限池材料（池数直接填入网页刷取次数，由网页刷取次数驱动获取），本函数当前未使用
@@ -6528,7 +6795,9 @@ function recompute(skipBarter){
           ["肉", "海鲜", "菜"].map(s => {
             const avail = perRunN[s] * runsN, used = allNeed[s], left = avail - used;
             return `<span class="bal${left < 0 ? " neg" : ""}"><b class="bal-k">${s}</b>：<b class="bal-v">${fmtInt(left)}</b>（${fmtInt(avail)}−${fmtInt(used)}）</span>`;
-          }).join("　") + `　${runBadge}</div>`;
+          }).join("　") + `　${runBadge}` +
+          `<button onclick="openNhPlanner()" style="margin-left:10px;padding:2px 10px;border-radius:6px;border:1px solid #6a5cff;background:#4b3fd6;color:#fff;cursor:pointer;font-size:12px">配方规划器</button>` +
+          `</div>`;
         sumEl.innerHTML = `<div class="rs-title">消耗需求（各小组换取次数所需材料）</div>` +
           (keys.length
             ? lines + `<div class="rs-total">合计：${keys.map(k => `<img src="${metaOf(COST_META[k]).img}" alt="" onerror="this.remove()">${fmtInt(totals[k])} ${k}`).join(" + ")}</div>`
@@ -6697,6 +6966,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.74", date: "2026-12-03",
+    add: [
+      "南海新增「配方规划器」：点配方卡里的按钮，按当前材料缺口反解「最少刷几把 + 12 组配方各换几次」。内层是两阶段单纯形 LP（不是逐材料贪心），把三色盛料和材料缺口一起约束住，所以能算出真正配得平的最少把数，并可一键写回页面"
+    ],
+    opt: [],
+    fix: []
+  },
   { v: "1.10.73", date: "2026-12-02",
     add: [],
     opt: [
