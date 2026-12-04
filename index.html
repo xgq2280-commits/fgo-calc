@@ -2600,7 +2600,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.76";
+const VERSION = "1.10.77";
 const BARTER_VERSION = "0.3";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5368,6 +5368,9 @@ function actIncluded(aid){
   const curIncl = st.curActGain !== false;
   return !!en[aid] || (curIncl && aid === cur);
 }
+// 掉落表里 QP（量子）的数值单位是「M」（7.71 = 771 万 QP），而库存/需求是原始 QP；
+// 汇总产出时必须换算成原始值，否则活动刷出几十亿 QP 只按几千计入，等于「没计入剩余」
+function qpRaw(key, v){ return key === "量子" ? v * 1e6 : v; }
 function actGain(aid, key){
   const list = actDungeons(aid);
   if (!list) return 0;
@@ -5385,7 +5388,7 @@ function actGain(aid, key){
     const m = d.mats.find(x => x[0] === key);
     if (m) g += runs * ovRate(m, d);
   });
-  return g;
+  return qpRaw(key, g);
 }
 // 各计入活动对某材料的刷取产出明细（tooltip 显示：活动名 + 数字）：
 // 返回 [{name: 活动名, gain: 产出合计}]，仅含产出>0 的计入活动
@@ -5411,7 +5414,7 @@ function gainDetail(key){
       const mm = d.mats.find(x => x[0] === key);
       if (mm) total += runs * ovRate(mm, d);
     });
-    if (total > 0) out.push({name: a.name, gain: total});
+    if (total > 0) out.push({name: a.name, gain: qpRaw(key, total)});
   });
   return out;
 }
@@ -5433,7 +5436,7 @@ function crownGain(cls, key){
     const m = d.mats.find(x => x[0] === key);
     if (m) g += crownEffRunsOf(d, actRunsOf("coronation", d)) * ovRate(m, d);
   });
-  return g;
+  return qpRaw(key, g);
 }
 // ===== 双击剩余 → 活动产出/跳转弹窗 =====
 // 弹窗：材料图+名字 + 活动按钮（仅「配置了该材料掉落」的活动显示数量，数量可为 0 且可点击跳转；未配置的活动无数字且不可点击）
@@ -5927,14 +5930,14 @@ function remOf(m){
 function regTooltip(m, chaldeaRem){
   const useAct = getSettings().useAct !== false;
   const inv = m[1]||0, need = m[2]||0, redund = redundOf(m[0]), act = useAct ? (m[3]||0) : 0;
-  const parts = ["库存 " + inv];
+  const fmt = m[0] === "量子" ? fmtNum : (v => v);
+  const parts = ["库存 " + fmt(inv)];
   const bdelta = (typeof barterDeltaOf === "function") ? barterDeltaOf(m[0]) : 0;
   if (bdelta) parts.push("材料置换 " + (bdelta > 0 ? "+" : "") + bdelta);
-  if (act > 0) parts.push("活动 " + act);
-  const fmt = m[0] === "量子" ? fmtNum : (v => v);
+  if (act > 0) parts.push("活动 " + fmt(act));
   gainDetail(m[0]).forEach(x => parts.push(x.name + " " + fmt(Math.round(x.gain))));
-  parts.push(redund > 0 ? "需求 " + (need + redund) + "（含追加需求 " + redund + "）" : "需求 " + need);
-  parts.push("剩余 " + (chaldeaRem !== undefined ? chaldeaRem + "（Chaldea识别）" : remOf(m)));
+  parts.push(redund > 0 ? "需求 " + fmt(need + redund) + "（含追加需求 " + fmt(redund) + "）" : "需求 " + fmt(need));
+  parts.push("剩余 " + (chaldeaRem !== undefined ? chaldeaRem + "（Chaldea识别）" : fmt(remOf(m))));
   return dispName(m[0]) + "：" + parts.join("，");
 }
 
@@ -6546,6 +6549,7 @@ function recompute(skipBarter){
       if (d.lottery) ownGain = lotteryGain(curRunsNow, m[0]);
       else if (d.recipe) ownGain = recipePoolGain(d, d.pool, m[0], st.curAct);
       else { const mm = d.mats.find(x => x[0] === m[0]); if (mm) ownGain = curRunsNow * ovRate(mm, d); }
+      ownGain = qpRaw(m[0], ownGain); // 与 includedGain 同单位（QP 换算成原始值），否则相减会把本副本产出当负数
       const otherGain = Math.max(0, includedGain(m[0]) - ownGain);
       const gap = Math.max(0, srcNeed - srcInvV - (useAct ? srcAct : 0) - otherGain);
       const isCommon = isCommonKey(m[0]); // QP/赤铜/业火为通用掉落，不计入单柱刷取次数
@@ -6721,7 +6725,7 @@ function recompute(skipBarter){
       const exch = (typeof exchOf === "function") ? (exchOf(m[0]) || 0) : 0;
       const drop = actDrop + exch;
       const fmtDrop = v => m[0] === "量子" ? fmtNum(Math.round(v)) : Math.round(v);
-      const tl = ["剩余 = 库存" + inv + (useAct ? " + 活动" + act : "") + " + 刷取产出" + fmtDrop(actDrop) + (exch ? " + 素材交换券" + fmtDrop(exch) : "") + " - 需求" + need + (redundN > 0 ? "（含追加需求 " + redundN + "）" : "")];
+      const tl = ["剩余 = 库存" + fmtDrop(inv) + (useAct ? " + 活动" + fmtDrop(act) : "") + " + 刷取产出" + fmtDrop(actDrop) + (exch ? " + 素材交换券" + fmtDrop(exch) : "") + " - 需求" + fmtDrop(need) + (redundN > 0 ? "（含追加需求 " + fmtDrop(redundN) + "）" : "")];
       gd.forEach(x => tl.push(x.name + " " + fmtDrop(x.gain)));
       if (exch) tl.push("素材交换券 " + fmtDrop(exch));
       if (!gd.length && !exch) tl.push("（无计入活动的刷取产出）");
@@ -6988,6 +6992,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.77", date: "2026-12-04",
+    add: [],
+    opt: [
+      "QP（量子）的库存/需求/剩余/各活动产出统一用 B/M 缩写显示，柱子卡片与材料表的悬停明细不再出现 2111229622 这种裸数字"
+    ],
+    fix: [
+      "QP 不再「只出不进」：掉落表里 QP 是按 M 记的（7.71 = 771 万），库存和需求却是原始 QP，此前各活动刷出的 QP 只按「几千」并进剩余，等于没计入。现统一换算成原始值，终章/戴冠战/南海刷出的 QP 会真实反映在「剩余」里（当前数据下 QP 剩余由 −5.75B 变为 +18.48B，绿色）"
+    ]
+  },
   { v: "1.10.76", date: "2026-12-03",
     add: [],
     opt: [],
