@@ -7023,7 +7023,7 @@ function openAuthor(){
 const UPDATES = [
   { v: "1.10.79", date: "2026-12-06",
     add: [
-      "页头新增「N 人在线」徽章：用公共 MQTT 通道做纯前端心跳统计，只上报随机 id 与时间戳，不含任何账号/库存/规划数据；设置里可关闭（关闭后不再连接、不再发心跳）"
+      "页头新增「N 人在线」徽章：用公共 MQTT 通道做纯前端心跳统计，只上报随机 id 与时间戳，不含任何账号/库存/规划数据；MQTT 库随站点自带（mqtt.min.js，不依赖外部 CDN），设置里可关闭（关闭后不再连接、不再发心跳）"
     ],
     opt: [],
     fix: []
@@ -9052,7 +9052,9 @@ document.addEventListener("click", e => {
 const ONLINE_CFG = {
   host: "wss://broker.emqx.io:8084/mqtt",
   prefix: "xgq-fgo-calc-p7k/online/",
-  cdn: ["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js",
+  // 优先用站内自带的 mqtt.min.js（同源、无 CDN 依赖），失败再退公共 CDN
+  cdn: ["mqtt.min.js?v=1",
+        "https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js",
         "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"],
   beat: 15000, ttl: 50000
 };
