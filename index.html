@@ -72,6 +72,17 @@
     border-radius:8px; padding:4px 12px; font-size:12px; cursor:pointer; transition:.15s;
   }
   header .fb-btn:hover{background:rgba(232,182,76,.15);}
+  header .online-badge{
+    display:none; align-items:center; gap:6px; height:26px; padding:0 10px; flex:none;
+    border:1px solid var(--line); border-radius:13px; font-size:12px; color:var(--muted);
+    white-space:nowrap; user-select:none; cursor:default;
+  }
+  header .online-badge.on{display:inline-flex;}
+  header .online-badge i{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none;transition:.2s;}
+  header .online-badge.live i{background:#3fbf7f;box-shadow:0 0 7px rgba(63,191,127,.75);}
+  header .online-badge.live b{color:var(--text);}
+  header .online-badge.off i{background:#8a8a8a;}
+  header .online-badge b{font-weight:600;}
   #fbDevBox{
     display:flex; align-items:center; gap:10px; margin:2px 0 12px; padding:8px 12px;
     background:var(--panel2); border:1px dashed var(--gold); border-radius:10px; font-size:13px; color:var(--text);
@@ -1149,6 +1160,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
        AP 价值：每局柱子产出的材料，折算成在<b>普通自由本</b>刷取所需 AP 的总和 = Σ(掉率 × 材料最高效率AP)。点击材料旁的蓝色 AP 值可跳到对应副本。</p>
     <div class="topright">
       <div class="toprow">
+        <span class="online-badge" id="onlineBadge" title="当前有多少个页面开着本站（约 45 秒内有心跳才计入，含你自己）"><i></i><b id="onlineNum">0</b> 人在线</span>
         <button class="iconbtn" onclick="openExportPicker()" title="导出：当前活动规划方案，或含账号数据/规划/券/置换的全量文件" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导出</button>
         <button class="iconbtn" onclick="openImportPicker()" title="导入：账号数据 / 活动规划 / 素材交换券 / 材料置换 / 全量文件" style="width:auto;padding:0 10px;font-size:12px;font-weight:600">导入</button>
         <button class="iconbtn" id="themeBtn" onclick="toggleTheme()" title="切换白天/夜晚模式">
@@ -2600,7 +2612,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.78";
+const VERSION = "1.10.79";
 const BARTER_VERSION = "0.4";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -2660,6 +2672,7 @@ const DEFAULT_SETTINGS = {
   curAct: "final", actEnabled: {},
   nanhaiBoost: 4, // 南海活动「助战加成2+__」输入值（默认 4；总加成=2+输入，影响肉/海鲜/菜每把掉落）
   actRuns: {} // 各活动刷取次数即时持久化：{ 活动id: { 副本id: 次数 } }（切换活动不丢失）
+  , showOnline: true // 页头「N 人在线」徽章（公共 MQTT 心跳，纯前端，可关）
 };
 // 术冠副本（Crown-Cast-7）在「物资无限池 80586」与「冠位戴冠战」本质同一副本（共享 CROWN_CAST_DUNGEONS[0] 对象），
 // 其刷取次数须跨活动同步 → actRuns 统一存入 shared 组，两活动读写同一份值
@@ -2884,6 +2897,7 @@ function openSettings(){
     `<label class="set-item" title="开启时当前活动刷取产出无条件计入下方材料；关闭后当前活动也需开启活动开关才计入"><input type="checkbox" id="setCurActGain" ${s.curActGain !== false?"checked":""}><span>当前活动资源计入</span></label>` +
     `<label class="set-item" title="副本中已富余的材料不计入 AP 价值（便于判断该副本是否值得刷）。富余口径与剩余一致：库存+活动+已计入的刷取产出 ≥ 需求（含追加需求）；未填需求（0）也视为富余剔除"><input type="checkbox" id="setAutoOverflow" ${s.autoOverflow?"checked":""}><span>自动禁用溢出材料</span></label>` +
     `<label class="set-item" title="开启后可以将需求列切换为追加需求列：追加需求不影响需求列的数据，一并算入需求（适合需求来自Chaldea规划、又想额外多刷的情况）"><input type="checkbox" id="setRedundant" ${s.redundEnabled?"checked":""}><span>开启追加需求</span></label>` +
+    `<label class="set-item" title="页头「N 人在线」徽章：用一个公共 MQTT 通道做心跳统计，只有随机 id 和时间戳，不含任何账号/库存数据；关掉后不再发心跳，也不会显示徽章"><input type="checkbox" id="setOnline" ${s.showOnline !== false ? "checked":""}><span>显示在线人数</span></label>` +
     `</div>` +
     `<button class="mclose" id="setClose">关闭</button>`
   );
@@ -2914,6 +2928,13 @@ function openSettings(){
     buildReg(); buildGems(); buildRegs(); buildOthers(); buildSpec();
     document.querySelectorAll("#grid .card table").forEach(refreshNeedInputs);
     recompute();
+  });
+  document.getElementById("setOnline").addEventListener("change", function(){
+    const st = getSettings();
+    st.showOnline = this.checked;
+    localStorage.setItem(SET_KEY, JSON.stringify(st));
+    if (this.checked) { onlineStart(); onlineShow(); }
+    else { onlineStop(); onlineHide(); }
   });
   document.getElementById("setClose").addEventListener("click", closeModal);
 }
@@ -7000,6 +7021,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.79", date: "2026-12-06",
+    add: [
+      "页头新增「N 人在线」徽章：用公共 MQTT 通道做纯前端心跳统计，只上报随机 id 与时间戳，不含任何账号/库存/规划数据；设置里可关闭（关闭后不再连接、不再发心跳）"
+    ],
+    opt: [],
+    fix: []
+  },
   { v: "1.10.78", date: "2026-12-05",
     add: [
       "材料置换配方数据同步到日服 2026-12-09（12 月第 1 周，官方 12/2 公告）：新增 12-03～12-09 共 7 天 / 42 组，总量 130 天 / 780 组，材料置换独立版本升到 v0.4"
@@ -9016,6 +9044,127 @@ document.addEventListener("click", e => {
   if (e.target.closest(".actsel")) return;
   closeActMenu();
 });
+
+/* ===== 在线人数：公共 MQTT 心跳（纯前端，失败静默降级，绝不影响其它功能） =====
+   原理：每个打开的页面在 xgq-fgo-calc-p7k/online/<随机id> 上发布一条 retained 心跳（15s 一次，内容只有时间戳），
+   同时订阅该前缀下全部主题；45 秒内还有心跳的 id 就算在线。页面隐藏/关闭时发空 retained 消息把自己摘掉。
+   因此：数字 = 大致的「当前打开本站的页面数（含自己）」，不是精确统计；别人理论上也能往里写假心跳。 */
+const ONLINE_CFG = {
+  host: "wss://broker.emqx.io:8084/mqtt",
+  prefix: "xgq-fgo-calc-p7k/online/",
+  cdn: ["https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js",
+        "https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"],
+  beat: 15000, ttl: 50000
+};
+let onlineCli = null, onlineId = "", onlineSeen = {}, onlineTimer = null, onlineScan = null, onlineStarted = false, onlineBound = false;
+
+function onlineEl(){ return document.getElementById("onlineBadge"); }
+function onlineHide(){ const el = onlineEl(); if (el) el.classList.remove("on"); }
+function onlineShow(){ onlineRender(); }
+function onlineRender(){
+  const el = onlineEl(); if (!el) return;
+  if (getSettings().showOnline === false) { el.classList.remove("on"); return; }
+  const now = Date.now(); let n = 0;
+  Object.keys(onlineSeen).forEach(k => {
+    if (now - onlineSeen[k] >= ONLINE_CFG.ttl) delete onlineSeen[k];
+    else n++;
+  });
+  const live = !!(onlineCli && onlineCli.connected);
+  // 没连上就不显示，避免用「0 人在线」误导；连上后自然出现
+  if (!live) { el.classList.remove("on", "live", "off"); return; }
+  const num = document.getElementById("onlineNum");
+  if (num) num.textContent = n;
+  el.classList.add("on", "live");
+  el.classList.remove("off");
+  el.title = "当前有 " + n + " 个页面开着本站（含你自己；45 秒内有心跳才计入）";
+}
+function onlineStart(){
+  if (getSettings().showOnline === false) { onlineHide(); return; }
+  if (onlineStarted) { onlineShow(); return; }
+  onlineStarted = true;
+  // 用 sessionStorage 记住本标签页的 id：刷新时复用同一个主题，避免旧的残留心跳被多算一个人
+  try { onlineId = sessionStorage.getItem("fgo_online_id") || ""; } catch(e){ onlineId = ""; }
+  if (!onlineId) {
+    onlineId = "u" + Math.random().toString(36).slice(2, 10);
+    try { sessionStorage.setItem("fgo_online_id", onlineId); } catch(e){}
+  }
+  onlineShow();
+  onlineLoadLib(0);
+}
+function onlineLoadLib(i){
+  if (typeof mqtt !== "undefined" && mqtt && mqtt.connect) { onlineConnect(); return; }
+  if (i >= ONLINE_CFG.cdn.length) return;   // 两条 CDN 都失败：保持隐藏，不报错
+  const s = document.createElement("script");
+  s.src = ONLINE_CFG.cdn[i]; s.async = true;
+  s.onload = function(){ if (typeof mqtt !== "undefined" && mqtt && mqtt.connect) onlineConnect(); else { s.remove(); onlineLoadLib(i + 1); } };
+  s.onerror = function(){ s.remove(); onlineLoadLib(i + 1); };
+  document.head.appendChild(s);
+}
+function onlineBeat(){
+  if (!onlineCli || !onlineCli.connected) return;
+  const now = Date.now();
+  onlineSeen[onlineId] = now;
+  try { onlineCli.publish(ONLINE_CFG.prefix + onlineId, String(now), { qos: 0, retain: true }); } catch(e){}
+  onlineRender();
+}
+function onlineLeave(){
+  if (!onlineCli || !onlineCli.connected) return;
+  try { onlineCli.publish(ONLINE_CFG.prefix + onlineId, "", { qos: 0, retain: true }); } catch(e){}
+  delete onlineSeen[onlineId];
+  onlineRender();
+}
+// 用户主动关掉「显示在线人数」：停定时器、撤掉自己的心跳、断开连接，之后再开启会重新连
+function onlineStop(){
+  onlineLeave();
+  if (onlineTimer) { clearInterval(onlineTimer); onlineTimer = null; }
+  if (onlineScan) { clearInterval(onlineScan); onlineScan = null; }
+  try { if (onlineCli) onlineCli.end(true); } catch(e){}
+  onlineCli = null;
+  onlineSeen = {};
+  onlineStarted = false;
+}
+function onlineConnect(){
+  try {
+    onlineCli = mqtt.connect(ONLINE_CFG.host, {
+      clientId: "fgo_" + onlineId + "_" + Math.random().toString(16).slice(2, 6),
+      clean: true, keepalive: 30, reconnectPeriod: 4000, connectTimeout: 8000
+    });
+  } catch(e){ onlineCli = null; return; }
+  onlineCli.on("connect", function(){
+    try { onlineCli.subscribe(ONLINE_CFG.prefix + "#", { qos: 0 }); } catch(e){}
+    onlineBeat();
+    if (onlineTimer) clearInterval(onlineTimer);
+    onlineTimer = setInterval(onlineBeat, ONLINE_CFG.beat);
+    onlineRender();
+  });
+  onlineCli.on("message", function(topic, payload){
+    const id = String(topic).slice(ONLINE_CFG.prefix.length);
+    if (!id) return;
+    const txt = payload ? String(payload) : "";
+    if (!txt) delete onlineSeen[id];
+    else { const t = parseInt(txt, 10); onlineSeen[id] = isNaN(t) ? Date.now() : t; }
+    onlineRender();
+  });
+  onlineCli.on("reconnect", function(){ onlineRender(); });
+  onlineCli.on("close", function(){
+    if (onlineTimer) { clearInterval(onlineTimer); onlineTimer = null; }
+    onlineRender();
+  });
+  onlineCli.on("error", function(){ /* 静默：公共 broker 不可用也不影响站内功能 */ });
+  if (onlineScan) clearInterval(onlineScan);
+  onlineScan = setInterval(onlineRender, 5000);
+  if (!onlineBound) {
+    onlineBound = true;
+    document.addEventListener("visibilitychange", function(){
+      if (!onlineCli) return;
+      if (document.hidden) onlineLeave();
+      else if (onlineCli.connected) onlineBeat();
+    });
+    window.addEventListener("pagehide", onlineLeave);
+  }
+}
+setTimeout(function(){ try { onlineStart(); } catch(e){} }, 1500);
+
 </script>
 </body>
 </html>
