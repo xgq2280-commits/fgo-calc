@@ -1507,7 +1507,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
 </div>
 
 <!-- 外部数据脚本：更新数据文件（data.js/svt_costs.js/class_board_costs.js）后须同步递增 ?v=，避免浏览器缓存旧数据导致需求/活动获取错算 -->
-<script src="data.js?v=12"></script>
+<script src="data.js?v=13"></script>
 <script src="svt_costs.js?v=8"></script>
 <script src="class_board_costs.js?v=2"></script>
 <script>
@@ -2024,6 +2024,8 @@ const DUNGEONS_80646 = XMAS26_FREE_DUNGEONS.concat([XMAS26_LOTTERY_DUNGEON]);
 // 可换 5 种素材（1 张换 1 个，可一次多张一起换，限期 2026-12-17 18:00 ~ 2027-01-07 12:59）：
 // 混沌之爪 / 封魔灯 / 晓光炉心 / 枯淡勾玉 / 万用立方体
 // 兑换上限 = 当前设置的刷取池数 × 2；兑换所得计入 80646 活动产出（actGain / gainDetail）
+// 蛋糕本数据对象（提前声明，见下方 cakeCardHTML 注释；勿删）
+const XMAS26_CAKE = { name: "蛋糕本", drops: [] };
 const XMAS26_TICKET = {
   aid: "80646",
   name: "圣诞2026交换券",
@@ -2788,7 +2790,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.85";
+const VERSION = "1.10.86";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -7255,7 +7257,7 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.85", date: "2026-12-17",
+  { v: "1.10.86", date: "2026-12-17",
     add: [
       "圣诞2026（80646）隐藏测试开关：设置里（切到圣诞2026活动页时可见）新增「圣诞2026：移植去年90++掉率（测试）」，默认关闭。开启后把去年圣诞无限池「波赫约拉的圣诞前夜」（80506）90++「妖精のお手伝い 異境のグルメ」（40AP）的掉落临时填进「最高掉落待开放」占位卡：无限池抽取货币映射为每把 わるい子くつした 18.00 个（去年バレエ鑑賞チケット期望 17.9964），★5 活动礼装映射为「白雪と共に」2.86%/把（去年 December 23rd 掉落率 2.8576%）；常规材料（枪魔石/枪秘石/智慧のスカラベ/狂気の残滓/ランサーモニュメント 等）不移植。关闭即还原空占位卡，对其他用户零影响",
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
@@ -7271,6 +7273,8 @@ const UPDATES = [
       "圣诞2026 的交换券面板不再拉满整行，卡片宽度与素材交换券页一致；「用户自定义掉落」上方改成左右两张卡：左边新增「蛋糕本」特别副本掉落面板（消耗「ステンドケーキ」挑战的特别本，掉落数据待补齐、等开放后再填），右边是圣诞2026交换券兑换面板"
     ],
     fix: [
+      "修复当前活动停在「圣诞2026 清丽之夜」时刷新页面会半渲染（大部分数据不显示、只亮出空壳）的问题：蛋糕本数据对象 XMAS26_CAKE 的声明位置晚于页面加载时的 applySettings()→applyActUI()→renderCustomDrops()→xsRender()→cakeCardHTML() 调用链，导致初始化时抛 ReferenceError 中断后续全部加载；现已把它提前到圣诞2026 区块声明（切去别的活动就不触发、所以表现为时好时坏）",
+      "data.js 新增「わるい子くつした」后同步把引用版本号从 data.js?v=12 升到 v=13，避免浏览器继续用旧缓存里没有该材料的 data.js",
       "导入 Chaldea 数据回填无限池池数时，原先固定写到 80586 的刷取次数分组；现在写到当前活动自己的分组，避免跨活动串数"
     ]
   },
@@ -7583,7 +7587,9 @@ function bindLongPress(el, fn, excludeSel){
 // 页脚版本号
 const verEl = document.getElementById("ver");
 if (verEl) verEl.textContent = "v" + VERSION;
-applySettings();
+// 注：applySettings() 原先在这里就调用，但此时文件后面还有大量 const/var（XMAS26_CAKE、BHiFail 等）尚未初始化：
+// 当上次停留的活动是「圣诞2026」时，applySettings()→applyActUI()→renderCustomDrops()→xsRender() 会提前读这些变量，
+// 触发 TDZ / undefined 报错，导致初始化中断（整页半渲染、刷新无效）。现统一挪到页面底部初始化序列里执行（见 build() 之前）。
 loadRedund(); // 加载追加需求列数据（各列表/卡片初始值读取用）
 
 /* ===== 材料置换：天使的巴扎・以物易物（日服 2026-08-02～2026-12-09，130 天 / 780 组；每天 0:00 JST 刷新，同级 1:1，每组每日 5 次） ===== */
@@ -7987,8 +7993,9 @@ function xsRender(){
 }
 /* ===== 蛋糕本（「ステンドケーキ」で挑む特別なクエスト）=====
    官方：消耗无限池抽到的「ステンドケーキ」（每箱 4 个）挑战的特别副本，通关获得大量活动道具。
-   掉落明细暂无可靠样本 → 面板先占位「掉落数据待补齐」；等数据齐全后把 [网页材料键, 期望个数/把] 填进 XMAS26_CAKE.drops 即可自动列出（与副本卡同一口径）。*/
-const XMAS26_CAKE = { name: "蛋糕本", drops: [] };
+   掉落明细暂无可靠样本 → 面板先占位「掉落数据待补齐」；等数据齐全后把 [网页材料键, 期望个数/把] 填进 XMAS26_CAKE.drops 即可自动列出（与副本卡同一口径）。
+   注意：XMAS26_CAKE 必须在文件前部声明（顶层 applySettings()→applyActUI()→renderCustomDrops()→xsRender()→cakeCardHTML() 会提前读它，
+   若声明留在后面，当前活动=80646 时刷新会因 TDZ 抛 ReferenceError 导致整页半渲染） */
 function cakeCardHTML(){
   const drops = XMAS26_CAKE.drops || [];
   const body = drops.length
@@ -9381,6 +9388,7 @@ function barterRefreshIfOpen(){
 }
 
 
+applySettings(); // 先套用设置/当前活动 UI（必须放在所有顶层声明执行完之后、build() 之前）
 build();
 buildReg();
 buildGems();
