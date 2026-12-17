@@ -2931,14 +2931,15 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.90";
-const BARTER_VERSION = "0.7";   // 材料置换独立版本号，与活动规划互不影响
+const VERSION = "1.10.91";
+const BARTER_VERSION = "0.7.1";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
-  { v: "0.7", date: "2026-12-17",
+  { v: "0.7.1", date: "2026-12-17",
     add: ["配方数据同步到日服 2026-12-23：按 2026-12-16 官方公告补齐 12-17～12-23 共 7 天 / 42 组，总量变为 144 天 / 864 组"],
     opt: [],
-    fix: ["材料置换日期改为国服时间轴（日服日期整体 +1 年）：国服预计 2027-08-02 才开放，原表按日服 2026 日期显示会被误当成当前国服可执行；BARTER_DATES 现为 2027-08-02～2027-12-23，旧 2026 日期记录不再匹配；同步脚本也改为写入国服日期"] },
+    fix: ["材料置换日期改为国服时间轴（日服日期整体 +1 年）：国服预计 2027-08-02 才开放，原表按日服 2026 日期显示会被误当成当前国服可执行；BARTER_DATES 现为 2027-08-02～2027-12-23，旧 2026 日期记录不再匹配；同步脚本也改为写入国服日期",
+      "修复导入全量方案时页面仍是旧缓存（旧日期表）导致 214 条置换记录被静默跳过、材料剩余大量变负的问题：置换记录一条都匹配不上时改为弹窗阻止并提示强刷；全量导入完成后的自动刷新改为带时间戳绕过页面缓存"] },
   { v: "0.5.1", date: "2026-12-12",
     add: [],
     opt: [],
@@ -7499,6 +7500,7 @@ const UPDATES = [
     ],
     fix: [
       "修复当前活动停在「圣诞2026 清丽之夜」时刷新页面会半渲染（大部分数据不显示、只亮出空壳）的问题：蛋糕本数据对象 XMAS26_CAKE 的声明位置晚于页面加载时的 applySettings()→applyActUI()→renderCustomDrops()→xsRender()→cakeCardHTML() 调用链，导致初始化时抛 ReferenceError 中断后续全部加载；现已把它提前到圣诞2026 区块声明（切去别的活动就不触发、所以表现为时好时坏）",
+      "修复导入全量方案后材料剩余大量变负：页面若仍缓存旧版材料置换日期表（2026 日服日期），新方案的 214 条 2027 置换记录会被全部静默跳过；现在日期匹配为 0 时会弹窗阻止并提示强刷，全量导入后的自动刷新也改为带时间戳绕过页面缓存",
       "data.js 新增「わるい子くつした」后同步把引用版本号从 data.js?v=12 升到 v=13，避免浏览器继续用旧缓存里没有该材料的 data.js",
       "导入 Chaldea 数据回填无限池池数时，原先固定写到 80586 的刷取次数分组；现在写到当前活动自己的分组，避免跨活动串数",
       "修复圣诞2026测试版袜子掉率少算 3 倍的问题：Atlas 数据里去年90++ 的 dropExpected 17.9964 是「掉落堆数」、num=3 表示每堆 3 个，0加成基础应是 17.9964×3=53.989 个/把；原代码误把 17.9964 直接当作每把个数，相当于按 6 堆算。修正后总加成6（助战2+自持4）=162 个/把、满加成12=269.95 个/把，10池=37把（原104把）、87池≈283把、187池≈555把（按AP上限150≈148金苹果）；池数↔把数反解、掉率/累计产出、悬停说明同步重算。南海数据本来就是「1316% 堆 × 每堆 3 个 = 39.5 个/把」口径，无需改动"
@@ -8804,9 +8806,30 @@ function bPlanImport(inp){
   rd.readAsText(f, "utf-8");
 }
 function bPlanCancel(){ _bPlanData = null; try { closeModal(); } catch(e){} }
+function hardReloadPage(){
+  try { const u = new URL(location.href); u.searchParams.set("v", String(Date.now())); location.replace(u.toString()); }
+  catch(e) { location.reload(); }
+}
 function bPlanApply(){
-  const d = _bPlanData; if (!d) return;
+  const d = _bPlanData; if (!d) return false;
   _bPlanData = null;
+  const raw = d.log || {}, clean = {};
+  let bad = 0;
+  Object.keys(raw).forEach(function(id){
+    const i = id.indexOf("|"), n = Math.max(0, parseInt(raw[id], 10) || 0);
+    if (i < 0) { bad++; return; }
+    const date = id.slice(0, i), idx = parseInt(id.slice(i + 1), 10);
+    if (!(n > 0) || BARTER_DATES.indexOf(date) < 0 || !(idx >= 0 && idx < 6) || !bRowsOfDate(date)[idx]) { bad++; return; }
+    clean[date + "|" + idx] = Math.min(BARTER_LIMIT, n);
+  });
+  if (!Object.keys(clean).length) {
+    openModal('<h3 class="fb-h">材料置换方案未应用</h3>'
+      + '<div class="bplan-info bplan-warn">方案里的 ' + bad + ' 条置换记录没有一条能匹配当前页面的日期表，通常是因为页面还在用旧缓存。</div>'
+      + '<p class="fb-tip">请刷新页面（当前日期表从 ' + BARTER_DATES[0] + ' 开始）后，再重新导入这份文件。</p>'
+      + '<div class="modal-btns"><button class="mclose bplan-b" onclick="hardReloadPage()">刷新页面</button></div>');
+    return false;
+  }
+  if (bad) { try { showToast("已跳过 " + bad + " 条日期不匹配的置换记录"); } catch(e){} }
   // 1) 先撤掉本机现有记录对库存的影响：库存没被手动改过的材料，回到「置换前」基准
   Object.keys(barterBase).forEach(function(k){
     const rec = barterBase[k], s = matSrc(k);
@@ -8815,7 +8838,7 @@ function bPlanApply(){
   });
   barterBase = {};
   // 2) 整体换成方案里的记录
-  barterLog = d.log || {};
+  barterLog = clean;
   const ks = {};
   Object.keys(barterLog).forEach(function(id){
     const i = id.indexOf("|"); if (i < 0) return;
@@ -8837,6 +8860,7 @@ function bPlanApply(){
   const st = bPlanStats(barterLog);
   closeModal();
   bPlanTip("已导入 <b>" + st.pairs + "</b> 组 · 合计 <b>" + st.runs + "</b> 次，库存已按方案重新算了一遍。顺手核对一下各材料的库存与剩余。");
+  return true;
 }
 /* ===== 统一导入 / 导出 与「全量文件」 ===== */
 let _lastChaldeaData = null;   // 最近一次解析成功的 Chaldea 原始数据；导出全量文件时原样带上
@@ -8989,7 +9013,7 @@ function applyBundle(){
   if (!o) return;
   closeModal();
   showToast("正在导入全量数据…");
-  const finish = function(){ _bundleData = null; setTimeout(function(){ location.reload(); }, 900); };
+  const finish = function(){ _bundleData = null; setTimeout(hardReloadPage, 900); };
   const rest = function(){
     try {
       const st = getSettings();
@@ -9033,7 +9057,9 @@ function applyBundle(){
       try { localStorage.setItem(SET_KEY, JSON.stringify(st)); } catch(e) {}
       if (o.barter && o.barter.log && typeof o.barter.log === "object" && Object.keys(o.barter.log).length) {
         _bPlanData = { log: o.barter.log };
-        try { bPlanApply(); } catch(e) { console.error(e); }
+        let ok = true;
+        try { ok = bPlanApply(); } catch(e) { console.error(e); }
+        if (ok === false) return;
       }
     } catch(e) { console.error(e); }
     finish();
