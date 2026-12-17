@@ -1120,6 +1120,28 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
 #voucherSection .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.75}
 #voucherSection .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer}
 #voucherSection .vclr:hover{border-color:#c9a227;color:#c9a227}
+/* ===== 圣诞2026交换券（80646 活动页·用户自定义掉落上方；样式照搬素材交换券 .vmonth）===== */
+#xsTicketCard{margin-bottom:10px}
+#xsTicketCard .vmonth{border:1px solid rgba(201,162,39,.55);border-radius:10px;padding:10px 12px 8px;background:rgba(201,162,39,.06)}
+#xsTicketCard .vmhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+#xsTicketCard .vmhead b{font-size:15px}
+#xsTicketCard .vnytag{font-size:11px;padding:1px 6px;border-radius:9px;background:#c9a227;color:#fff}
+#xsTicketCard .vmbar{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
+#xsTicketCard .vmbar b{color:#c9a227;font-size:13px}
+#xsTicketCard .vmsub{display:block;font-size:12px;opacity:.65;margin-bottom:6px}
+#xsTicketCard .vcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+#xsTicketCard .vcol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:9px;border:1px solid transparent}
+#xsTicketCard .vcol.on{border-color:var(--dglow);background:color-mix(in srgb,var(--dglow) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 35%,transparent)}
+#xsTicketCard .vcol .vtile{width:100%;max-width:104px;cursor:pointer}
+#xsTicketCard .vnm{font-size:12px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}
+#xsTicketCard .vcol.on .vnm{color:var(--dglow);font-weight:600}
+#xsTicketCard .vnum{width:100%;max-width:56px;text-align:center;padding:3px 2px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+#xsTicketCard .vnum:focus{outline:none;border-color:#c9a227}
+#xsTicketCard .vday{font-size:11px;opacity:.7;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.55);padding-bottom:1px}
+#xsTicketCard .vday:hover{opacity:1;color:#c9a227;border-bottom-color:#c9a227}
+#xsTicketCard .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.75}
+#xsTicketCard .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer}
+#xsTicketCard .vclr:hover{border-color:#c9a227;color:#c9a227}
 /* 券数量编辑弹窗 */
 .vq{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:2px;text-align:center}
 .vq-stat{margin:4px 0 2px;font-size:13px}
@@ -1259,6 +1281,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
         <span class="slider"></span>
       </label>
     </h2>
+    <div id="xsTicketCard" style="display:none"></div>
     <div class="card reg-card">
       <div class="densegrid" id="cdDense"></div>
     </div>
@@ -1962,6 +1985,76 @@ const XMAS26_LOTTERY_DUNGEON = {
 };
 // 80646 活动页 = 4 个自由本（掉率待补）+ 无限池卡片（每箱奖励）
 const DUNGEONS_80646 = XMAS26_FREE_DUNGEONS.concat([XMAS26_LOTTERY_DUNGEON]);
+// ===== 圣诞2026 交换券（クリスマス2026交換券 / 素材交换道具 94165406）=====
+// 无限池每箱 2 张（1~10 池与 10+ 池都有；Chaldea boxes 数据不含此活动道具，只能按池数推）
+// 可换 5 种素材（1 张换 1 个，可一次多张一起换，限期 2026-12-17 18:00 ~ 2027-01-07 12:59）：
+// 混沌之爪 / 封魔灯 / 晓光炉心 / 枯淡勾玉 / 万用立方体
+// 兑换上限 = 当前设置的刷取池数 × 2；兑换所得计入 80646 活动产出（actGain / gainDetail）
+const XMAS26_TICKET = {
+  aid: "80646",
+  name: "圣诞2026交换券",
+  pool: ["混沌爪", "封魔灯", "核心", "枯淡勾玉", "魔方体"],
+  perPool: 2,
+  store: "fgo_xmas26_ticket_v1"
+};
+// 当前设置的无限池刷取池数（读 actRuns，不依赖当前打开的是哪个活动）
+function xsPools(){
+  const n = actRunsOf(XMAS26_TICKET.aid, XMAS26_LOTTERY_DUNGEON);
+  return Math.max(0, Math.floor(n));
+}
+function xsCap(){ return xsPools() * XMAS26_TICKET.perPool; }
+function xsReadRaw(){
+  const arr = [0, 0, 0, 0, 0];
+  try {
+    const rec = JSON.parse(localStorage.getItem(XMAS26_TICKET.store) || "null");
+    if (rec && Array.isArray(rec.units)) rec.units.slice(0, 5).forEach((n, i) => { arr[i] = Math.max(0, parseInt(n, 10) || 0); });
+  } catch (e) {}
+  return arr;
+}
+// 有效已排张数：池数调小导致超出上限时，从「排得最多的那一格」开始削减（各格尽量平均），只作用于计算/显示，写回由 xsRender 负责
+function xsUnits(){
+  const arr = xsReadRaw();
+  let over = arr.reduce((a, b) => a + b, 0) - xsCap();
+  while (over > 0) {
+    let mi = 0, se = 0;
+    for (let i = 1; i < 5; i++) {
+      if (arr[i] > arr[mi]) { se = arr[mi]; mi = i; }
+      else if (arr[i] > se) se = arr[i];
+    }
+    if (arr[mi] <= 0) break;
+    const step = Math.max(1, Math.min(over, arr[mi] - se));
+    arr[mi] -= step; over -= step;
+  }
+  return arr;
+}
+function xsWrite(units){
+  try { localStorage.setItem(XMAS26_TICKET.store, JSON.stringify({ units: units.slice(0, 5), updatedAt: (new Date()).toISOString() })); } catch (e) {}
+}
+function xsStore(units){
+  xsWrite(units);
+  try { recompute(); } catch (e) {}
+}
+function xsSet(idx, val){
+  const units = xsUnits();
+  let others = 0;
+  units.forEach((n, i) => { if (i !== idx) others += n; });
+  const cap = xsCap();
+  const room = Math.max(0, cap - others);
+  let v = Math.max(0, parseInt(val, 10) || 0);
+  const clipped = v > room;
+  if (clipped) v = room;
+  units[idx] = v;
+  xsStore(units);
+  xsRender();
+  if (clipped) showToast(XMAS26_TICKET.name + "合计上限 " + cap + " 张（" + xsPools() + " 池 × " + XMAS26_TICKET.perPool + " 张/箱）；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
+}
+function xsClear(){ xsWrite([0, 0, 0, 0, 0]); xsRender(); try { recompute(); } catch (e) {} }
+// 该券给某材料（网页键）的产出（1 张 = 1 个）
+function xmasTicketGain(key){
+  const i = XMAS26_TICKET.pool.indexOf(key);
+  if (i < 0) return 0;
+  return xsUnits()[i];
+}
 // 当前活动展示的副本列表：失落的方舟 → 对舰战；最终物资补给作战(80586) → 冠位研鑽戦Ⅶ + 无限池；冠位戴冠战术阶 → 研鑽戦(去魔芒石)；其余 → 终章 8 柱
 function activeDungeons(){
   const st = getSettings();
@@ -2661,7 +2754,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.82";
+const VERSION = "1.10.83";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5199,6 +5292,7 @@ function renderCustomDrops(){
           `<div class="dnums"><div class="inv">${n}</div></div></div>`;
       }).join("")
     : emptyTxt;
+  xsRender(); // 圣诞2026 交换券面板（仅 80646 显示，其余活动隐藏）
 }
 // 清空当前活动所有自定义材料与数量（先确认）
 function clearCustomDrops(){
@@ -5507,6 +5601,7 @@ function actGain(aid, key){
     const m = d.mats.find(x => x[0] === key);
     if (m) g += runs * ovRate(m, d);
   });
+  if (aid === XMAS26_TICKET.aid) g += xmasTicketGain(key); // 圣诞2026 交换券（每箱 2 张，按池数排的兑换计入本活动产出）
   return qpRaw(key, g);
 }
 // 各计入活动对某材料的刷取产出明细（tooltip 显示：活动名 + 数字）：
@@ -5533,6 +5628,7 @@ function gainDetail(key){
       const mm = d.mats.find(x => x[0] === key);
       if (mm) total += runs * ovRate(mm, d);
     });
+    if (a.id === XMAS26_TICKET.aid) total += xmasTicketGain(key); // 圣诞2026 交换券兑换
     if (total > 0) out.push({name: a.name, gain: qpRaw(key, total)});
   });
   return out;
@@ -6609,6 +6705,7 @@ function toggleAppleMode(){
 function recompute(skipBarter){
   rebuildExchCache(); // 券随设置实时重算（手动规划改了立刻生效）
   if (!skipBarter) barterRefreshIfOpen();
+  if (typeof xsRender === "function") xsRender(); // 圣诞2026 交换券面板随池数刷新上限（仅 80646 生效）
   const storm = document.getElementById("storm").checked;
   const useAct = getSettings().useAct !== false;
   const autoOverflow = !!getSettings().autoOverflow;
@@ -7113,21 +7210,16 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.82", date: "2026-12-17",
-    add: [],
-    opt: [
-      "圣诞2026（80646）的活动页改版：4 个低级自由本（Lv20/40/60/70）先隐藏（最高掉落的 Lv75 还没开放，低级本掉率没有参考价值），只留一张占位卡「最高掉落待开放」，等 12/23 前后 94165505 开放、掉率样本充足后直接把那张卡填上",
-      "圣诞2026 的内置固定获取改成和其它活动同一口径（通关奖励 + 固定掉落，不含登录奖励）：序章 睿智的业火×10、自由本首通 赤铜果实×2、白银果实×2、黄金果实×1；14 天特别登录奖励（黄金×2、白银×12）不计入，和以前活动一样"
-    ],
-    fix: []
-  },
-  { v: "1.10.81", date: "2026-12-17",
+  { v: "1.10.83", date: "2026-12-17",
     add: [
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
       "活动页挂出自由本占位卡（最高掉落本未开，掉率先留空，卡片显示「掉落数据待补齐」）",
-      "内置活动数据（EVENT_DATA）补 80646 固定获取：序章 睿智的业火×10，自由本首通 赤铜果实×2、白银果实×2、黄金果实×1（含 12/23 开放的 505）"
+      "内置活动数据（EVENT_DATA）补 80646 固定获取：序章 睿智的业火×10，自由本首通 赤铜果实×2、白银果实×2、黄金果实×1（含 12/23 开放的 505）",
+      "圣诞2026 活动页在「用户自定义掉落」上方新增「圣诞2026交换券」兑换面板（クリスマス2026交換券，无限池每箱 2 张）：混沌之爪 / 封魔灯 / 晓光炉心 / 枯淡勾玉 / 万用立方体 五选一，1 张换 1 个；兑换上限 = 当前设置的刷取池数 × 2，改池数上限自动跟着变；兑换所得计入 80646 活动产出（剩余与活动产出弹窗同步反映）"
     ],
     opt: [
+      "圣诞2026（80646）的活动页改版：4 个低级自由本（Lv20/40/60/70）先隐藏（最高掉落的 Lv75 还没开放，低级本掉率没有参考价值），只留一张占位卡「最高掉落待开放」，等 12/23 前后 94165505 开放、掉率样本充足后直接把那张卡填上",
+      "圣诞2026 的内置固定获取改成和其它活动同一口径（通关奖励 + 固定掉落，不含登录奖励）：序章 睿智的业火×10、自由本首通 赤铜果实×2、白银果实×2、黄金果实×1；14 天特别登录奖励（黄金×2、白银×12）不计入，和以前活动一样",
       "无限池逻辑改成按活动读各自的池表（d.pools）：80586 与 80646 各有自己的一套「1~10 池 + 10+ 池」，池号切换按钮、每箱 AP 价值、产出计入剩余、活动跳转弹窗都按当前活动取数",
       "导入 Chaldea 数据时，无限池池数按 lottery id 分别识别（805861→物资活动、806461→圣诞2026），只写入当前活动对应的无限池卡片"
     ],
@@ -7805,6 +7897,83 @@ function nyQtySet(val){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, val)
 function nyQtyStep(s){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.n + s); nyQtyRender(); }
 function nyQtyMin(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, 0); nyQtyRender(); }
 function nyQtyMax(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.room); nyQtyRender(); }
+
+/* ===== 圣诞2026 交换券面板（80646 活动页·用户自定义掉落上方，样式同素材交换券 .vmonth）===== */
+function xsPanelHTML(){
+  const cap = xsCap(), pools = xsPools(), units = xsUnits();
+  const used = units.reduce((a, b) => a + b, 0);
+  let cols = "";
+  XMAS26_TICKET.pool.forEach((mat, i) => {
+    const n = units[i] || 0;
+    const info = bMatInfo(mat), meta = metaOf(mat), lack = info.remRaw < 0;
+    cols += '<div class="vcol' + (n > 0 ? ' on' : '') + '">'
+      + '<div class="dense-item btile vtile" data-vm="' + mat + '" title="' + dispName(mat) + '：库存 ' + info.inv + '，剩余 ' + info.rem + '（点一下看掉落详情）" onclick="openRemJump(this.getAttribute(\'data-vm\'))">'
+      + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
+      + '<div class="dnums"><div class="inv">' + info.inv + '</div><div class="rem ' + (lack ? 'lack' : 'ok') + '">' + info.rem + '</div></div></div>'
+      + '<div class="vnm">' + dispName(mat) + '</div>'
+      + '<input class="vnum" type="number" min="0" max="' + cap + '" step="1" value="' + n + '" '
+      + 'onchange="xsSet(' + i + ',this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}" title="这张券换几个（1 张 = 1 个），五格合计不超过 ' + cap + '">'
+      + '<div class="vday vnyday" title="点开：材料图 / 库存 / 剩余，快捷加减" onclick="xsOpenQty(' + i + ')">' + (n ? n + ' 个' : '—') + '</div>'
+      + '</div>';
+  });
+  return '<div class="vmonth xsx">'
+    + '<div class="vmhead"><b>' + XMAS26_TICKET.name + '</b><span class="vnytag">无限池</span>'
+    + '<span class="vmbar">已排 <b>' + used + '</b>/' + cap + ' 张</span></div>'
+    + '<span class="vmsub">クリスマス2026交換券 · 无限池每箱 2 张 · 当前 <b>' + pools + '</b> 池 → 上限 ' + cap + ' 张 · 1 张换 1 个，五种材料合计上限 ' + cap + ' 张</span>'
+    + '<div class="vcols">' + cols + '</div>'
+    + '<div class="vfoot"><span>' + (pools > 0 ? '上限 ' + cap + ' 张 = ' + pools + ' 池 × ' + XMAS26_TICKET.perPool + ' 张/箱（改无限池卡片里的刷取次数，上限自动跟着变）' : '还没填无限池刷取池数 → 上限 0；在「无限池·每箱奖励」卡片填池数后自动放开') + '</span>'
+    + '<button class="vclr" onclick="xsClear()" title="把圣诞交换券已排的清空">清空</button></div>'
+    + '</div>';
+}
+function xsRender(){
+  const box = document.getElementById("xsTicketCard");
+  if (!box) return;
+  const st = getSettings();
+  if ((st.curAct || "final") !== XMAS26_TICKET.aid) { box.style.display = "none"; box.innerHTML = ""; return; }
+  // 池数调小导致已排超上限：把裁剪后的有效值写回，显示与存储保持一致
+  const raw = xsReadRaw(), eff = xsUnits();
+  if (raw.join(",") !== eff.join(",")) xsWrite(eff);
+  box.style.display = "";
+  box.innerHTML = xsPanelHTML();
+}
+var _xsq = null;
+function xsOpenQty(idx){ _xsq = idx; xsQtyRender(); }
+function xsQtyInfo(){
+  const idx = _xsq, mat = XMAS26_TICKET.pool[idx];
+  if (!mat) return null;
+  const cap = xsCap(), units = xsUnits(), n = units[idx] || 0;
+  let others = 0;
+  units.forEach((x, i) => { if (i !== idx) others += x; });
+  return { idx: idx, mat: mat, n: n, others: others, room: Math.max(0, cap - others), cap: cap };
+}
+function xsQtyRender(){
+  const d = xsQtyInfo();
+  if (!d) return;
+  const meta = metaOf(d.mat), info = bMatInfo(d.mat);
+  openModal(
+    "<h3>" + dispName(d.mat) + "</h3>"
+    + '<div class="vq">'
+    + '<div class="bigwrap reg-bigwrap"><img class="regedit-big" src="' + (meta.img || "") + '" alt="" onerror="this.remove()"></div>'
+    + '<div class="vq-stat">库存 <b>' + info.inv + '</b>　·　最终剩余 <b class="' + (info.remRaw < 0 ? "vq-neg" : "") + '">' + info.rem + "</b></div>"
+    + '<div class="vq-row">'
+    + '<button class="vq-minmax" onclick="xsQtyMin()" title="清零">MIN</button>'
+    + '<button class="vq-step" onclick="xsQtyStep(-1)" title="减少 1 张">−</button>'
+    + '<input class="vq-in" id="xsqIn" type="number" min="0" max="' + d.room + '" step="1" value="' + d.n + '" onchange="xsQtySet(this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}">'
+    + '<button class="vq-step" onclick="xsQtyStep(1)" title="增加 1 张">＋</button>'
+    + '<button class="vq-minmax" onclick="xsQtyMax()" title="填满剩余额度">MAX</button>'
+    + '</div>'
+    + '<div class="vq-days">= ' + d.n + ' 个<span class="vq-tip">（1 张换 1 个）</span></div>'
+    + '<div class="vq-note">' + XMAS26_TICKET.name + '：当前 ' + xsPools() + ' 池 × ' + XMAS26_TICKET.perPool + ' 张/箱 = 上限 ' + d.cap + ' 张；五种材料合计不超过上限'
+    + (d.others ? '（其他材料已占 ' + d.others + ' 张，这里最多 ' + d.room + ' 张）' : "") + "</div>"
+    + "</div>"
+    + '<button class="cdedit-x" title="关闭" onclick="closeModal()">✕</button>',
+    "cd-modal"
+  );
+}
+function xsQtySet(val){ const d = xsQtyInfo(); if (!d) return; xsSet(d.idx, val); xsQtyRender(); }
+function xsQtyStep(s){ const d = xsQtyInfo(); if (!d) return; xsSet(d.idx, d.n + s); xsQtyRender(); }
+function xsQtyMin(){ const d = xsQtyInfo(); if (!d) return; xsSet(d.idx, 0); xsQtyRender(); }
+function xsQtyMax(){ const d = xsQtyInfo(); if (!d) return; xsSet(d.idx, d.room); xsQtyRender(); }
 
 /* ===== 券数量编辑弹窗：材料图 / 库存·剩余 / − MIN MAX ＋ / 按天选 ===== */
 var _vq = null;
