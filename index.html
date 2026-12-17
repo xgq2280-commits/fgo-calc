@@ -1614,9 +1614,10 @@ const NANHAI_MATS = [
 // 90++ 掉落礼装图标（Atlas Faces _bordered 带框方形）
 const CE_META = {
   "ル・グテ":"https://static.atlasacademy.io/JP/Faces/f_94094700_bordered.png",
-  "渓谷の神秘":"https://static.atlasacademy.io/JP/Faces/f_94094800_bordered.png"
+  "渓谷の神秘":"https://static.atlasacademy.io/JP/Faces/f_94094800_bordered.png",
+  "白雪と共に":"https://static.atlasacademy.io/JP/Faces/f_94098300.png" // 圣诞2026 ★5 活动礼装（Atlas 9409830）
 };
-const CE_TAG = {"ル・グテ":"倍卡","渓谷の神秘":"加成"}; // 礼装类型标签：1.54%=倍卡、1.63%=加成
+const CE_TAG = {"ル・グテ":"倍卡","渓谷の神秘":"加成","白雪と共に":"加成"}; // 礼装类型标签：1.54%=倍卡、1.63%=加成
 function isCeKey(name){ return Object.prototype.hasOwnProperty.call(CE_META, name); }
 const NANHAI_DUNGEONS = [
   {id:"Nanhai-909", name:"森の奥に謎の巨人の影を見た", cls:"", mats:NANHAI_MATS.map(m => [...m])}
@@ -1956,6 +1957,29 @@ const DUNGEONS_80586 = [CROWN_CAST_DUNGEONS[0], LOTTERY_DUNGEON];
 const XMAS26_FREE_DUNGEONS = [
   { id: "Xmas26-505", name: "最高掉落待开放", cls: "", mats: [] }
 ];
+// ===== 隐藏测试开关（设置里「圣诞2026：移植去年90++掉率（测试）」，默认关闭）=====
+// 最高掉落本 94165505 约 12-23 才开放；开放前先用去年圣诞无限池「波赫约拉的圣诞前夜」（80506，war 8390）的
+// 90++「妖精のお手伝い 異境のグルメ」（Atlas quest 94138610，40AP）当刷取效率参考，把它的掉落折算后临时填进 Xmas26-505：
+//   · 无限池抽取货币 バレエ鑑賞チケット(94138505) 每把期望 17.99635662 个 → 映射到本期抽取货币「わるい子くつした」(94165405)
+//   · ★5 活动礼装 December 23rd(9408210) 掉落率 2.857551%/把 → 映射到本期 ★5 礼装「白雪と共に」(9409830)
+//   · 常规材料（枪魔石/枪秘石/智慧のスカラベ/狂気の残滓/ランサーモニュメント 等）不移植
+// 关闭开关时 Xmas26-505 还原成空占位卡（mat=[]），对其他用户零影响
+const XMAS26_REF = {
+  name: "最高掉落待开放",
+  note: "参考去年圣诞无限池 90++（妖精のお手伝い 異境のグルメ）",
+  mats: [
+    ["わるい子くつした", 17.996356622374623, 0, false, 0, 0],
+    ["白雪と共に", 0.028575510787255322, 0, false, 0, 0]
+  ]
+};
+function applyXmasRef(){
+  const d0 = XMAS26_FREE_DUNGEONS[0];
+  if (!d0) return;
+  const on = !!getSettings().xmasRef;
+  d0.name = on ? XMAS26_REF.name : "最高掉落待开放";
+  d0.mats = on ? XMAS26_REF.mats.map(m => [...m]) : [];
+  d0.refNote = on ? XMAS26_REF.note : "";
+}
 // 无限池（lottery 806461）：消耗「わるい子くつした」(94165405) ×2 抽 1 次；每箱 300 个槽位（共 600 只袜子）
 // 1~10 箱特殊（兽之足迹/传承结晶/终局芙芙/原初芙芙/圣杯 + 金/银果实 + QP 450万 + 友情点 10700），11 箱起固定：
 // QP 453万、友情点 10800、无金/银果实，其余每箱固定（同 80586 的「前 10 箱 + 10+」模型）
@@ -2633,7 +2657,7 @@ const SET_KEY = "fgo_pillar_settings_v2";
 const SLOT_DEFAULT = ["自定义保存方案a","自定义保存方案b","自定义保存方案c","自定义保存方案d"];
 const PILLAR_AP = 40; // 每根柱子进入AP
 let rateMode = false; // false=掉率, true=AP效率
-const RATE_SUFFIX = {"量子": "M", "魔芒石": "个", "怪々みんさー": "个", "人魂ぐらす": "个", "百鬼やちむん": "个", "うちなー野菜盛り": "个", "うちなー海鮮盛り": "个", "うちなーお肉盛り": "个"}; // 掉率显示单位后缀
+const RATE_SUFFIX = {"量子": "M", "魔芒石": "个", "わるい子くつした": "个", "怪々みんさー": "个", "人魂ぐらす": "个", "百鬼やちむん": "个", "うちなー野菜盛り": "个", "うちなー海鮮盛り": "个", "うちなーお肉盛り": "个"}; // 掉率显示单位后缀
 // ===== 用户自定义掉率/AP效率覆盖（双击掉率数字弹出编辑窗口）=====
 // localStorage: { 副本id: { 材料键: 每局期望值 } }，覆盖原始 m[1]
 const RATE_OV_KEY = "fgo_pillar_rate_overrides";
@@ -2764,7 +2788,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.84";
+const VERSION = "1.10.85";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -2844,6 +2868,7 @@ const DEFAULT_SETTINGS = {
   nanhaiBoost: 4, // 南海活动「助战加成2+__」输入值（默认 4；总加成=2+输入，影响肉/海鲜/菜每把掉落）
   actRuns: {} // 各活动刷取次数即时持久化：{ 活动id: { 副本id: 次数 } }（切换活动不丢失）
   , showOnline: true // 页头「N 人在线」徽章（公共 MQTT 心跳，纯前端，可关）
+  , xmasRef: false // 圣诞2026 隐藏测试开关：最高掉落待开放临时移植去年 80506 90++ 的无限池货币+礼装掉率（默认关，仅测试）
 };
 // 术冠副本（Crown-Cast-7）在「物资无限池 80586」与「冠位戴冠战」本质同一副本（共享 CROWN_CAST_DUNGEONS[0] 对象），
 // 其刷取次数须跨活动同步 → actRuns 统一存入 shared 组，两活动读写同一份值
@@ -3041,6 +3066,7 @@ function applySettings(){
   if (ao) ao.checked = !!s.autoOverflow;
   applyRegUI();
   applyActUI();
+  applyXmasRef();
 }
 function toggleAutoOverflow(){
   const st = getSettings();
@@ -3069,6 +3095,7 @@ function openSettings(){
     `<label class="set-item" title="副本中已富余的材料不计入 AP 价值（便于判断该副本是否值得刷）。富余口径与剩余一致：库存+活动+已计入的刷取产出 ≥ 需求（含追加需求）；未填需求（0）也视为富余剔除"><input type="checkbox" id="setAutoOverflow" ${s.autoOverflow?"checked":""}><span>自动禁用溢出材料</span></label>` +
     `<label class="set-item" title="开启后可以将需求列切换为追加需求列：追加需求不影响需求列的数据，一并算入需求（适合需求来自Chaldea规划、又想额外多刷的情况）"><input type="checkbox" id="setRedundant" ${s.redundEnabled?"checked":""}><span>开启追加需求</span></label>` +
     `<label class="set-item" title="页头「N 人在线」徽章：用一个公共 MQTT 通道做心跳统计，只有随机 id 和时间戳，不含任何账号/库存数据；关掉后不再发心跳，也不会显示徽章"><input type="checkbox" id="setOnline" ${s.showOnline !== false ? "checked":""}><span>显示在线人数</span></label>` +
+    ((s.curAct || "final") === "80646" ? `<label class="set-item" title="测试用（默认关）：最高掉落本 94165505 还没开放，先拿去年圣诞无限池 90++「妖精のお手伝い 異境のグルメ」（40AP）的掉率当参考填进「最高掉落待开放」卡：每把 わるい子くつした 18.00 个 + ★5 礼装「白雪と共に」2.86%；常规材料不移植"><input type="checkbox" id="setXmasRef" ${s.xmasRef ? "checked":""}><span>圣诞2026：移植去年90++掉率（测试）</span></label>` : ``) +
     `</div>` +
     `<button class="mclose" id="setClose">关闭</button>`
   );
@@ -3106,6 +3133,14 @@ function openSettings(){
     localStorage.setItem(SET_KEY, JSON.stringify(st));
     if (this.checked) { onlineStart(); onlineShow(); }
     else { onlineStop(); onlineHide(); }
+  });
+  const xrEl = document.getElementById("setXmasRef");
+  if (xrEl) xrEl.addEventListener("change", function(){
+    const st = getSettings();
+    st.xmasRef = this.checked;
+    localStorage.setItem(SET_KEY, JSON.stringify(st));
+    applySettings();
+    rebuildGrid();
   });
   document.getElementById("setClose").addEventListener("click", closeModal);
 }
@@ -6453,7 +6488,7 @@ function build(){
     head.innerHTML =
       `<div class="hl"><div class="name"><img class="pillar-icon" src="${PILLAR_ICONS[d.id] || ""}" alt="" onerror="this.remove()">${dispN} ${clsIconHtml}` +
       `<span class="badge aptop" title="当前AP价值最高" style="display:none">AP TOP!</span></div>` +
-      `<div class="sub">${d.id}</div>${poolBar}${d.recipe ? `<div class="rec-cost">消耗：${costHtml(d.pools[d.pool].cost, 1)}</div>` : ""}</div>` +
+      `<div class="sub">${d.id}${d.refNote ? " · " + d.refNote : ""}</div>${poolBar}${d.recipe ? `<div class="rec-cost">消耗：${costHtml(d.pools[d.pool].cost, 1)}</div>` : ""}</div>` +
       ((d.lottery || d.lotteryLink || d.recipe)
         ? (d.lottery
           ? `<div class="runsctrl">预期池数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}" title="预期池数（无限池刷取次数）；与下方副本次数按公式互相换算（每池600魔芒石${_ldRate ? "，10加成每把" + _ldRate + "个" : ""}）"> <button class="runsAuto" title="清零：将预期池数复位为 0 次">↺</button></div>`
@@ -7220,8 +7255,9 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.84", date: "2026-12-17",
+  { v: "1.10.85", date: "2026-12-17",
     add: [
+      "圣诞2026（80646）隐藏测试开关：设置里（切到圣诞2026活动页时可见）新增「圣诞2026：移植去年90++掉率（测试）」，默认关闭。开启后把去年圣诞无限池「波赫约拉的圣诞前夜」（80506）90++「妖精のお手伝い 異境のグルメ」（40AP）的掉落临时填进「最高掉落待开放」占位卡：无限池抽取货币映射为每把 わるい子くつした 18.00 个（去年バレエ鑑賞チケット期望 17.9964），★5 活动礼装映射为「白雪と共に」2.86%/把（去年 December 23rd 掉落率 2.8576%）；常规材料（枪魔石/枪秘石/智慧のスカラベ/狂気の残滓/ランサーモニュメント 等）不移植。关闭即还原空占位卡，对其他用户零影响",
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
       "活动页挂出自由本占位卡（最高掉落本未开，掉率先留空，卡片显示「掉落数据待补齐」）",
       "内置活动数据（EVENT_DATA）补 80646 固定获取：序章 睿智的业火×10，自由本首通 赤铜果实×2、白银果实×2、黄金果实×1（含 12/23 开放的 505）",

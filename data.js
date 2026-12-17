@@ -93,6 +93,7 @@ const MATERIALS = {
   "うちなー野菜盛り": {name:"うちなー野菜盛り", img:"https://static.atlasacademy.io/JP/Items/94159004_bordered.png", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
   "うちなー海鮮盛り": {name:"うちなー海鮮盛り", img:"https://static.atlasacademy.io/JP/Items/94159005_bordered.png", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
   "うちなーお肉盛り": {name:"うちなーお肉盛り", img:"https://static.atlasacademy.io/JP/Items/94159006_bordered.png", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
+  "わるい子くつした": {name:"わるい子くつした", img:"https://static.atlasacademy.io/JP/Items/94165405_bordered.png", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
   "魔力棱镜": {name:"魔力棱镜", img:"https://media.fgo.wiki/3/32/%E9%AD%94%E5%8A%9B%E6%A3%B1%E9%95%9C%28%E6%9C%89%E6%A1%86%29.png", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
   "友情点": {name:"友情点", img:"https://media.fgo.wiki/b/b5/%E5%8F%8B%E6%83%85%E7%82%B9.jpg", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
   "终局之芙芙": {name:"终局之芙芙", img:"https://media.fgo.wiki/thumb/7/77/%E7%BB%88%E5%B1%80%E4%B9%8B%E8%8A%99%E8%8A%99.png/81px-%E7%BB%88%E5%B1%80%E4%B9%8B%E8%8A%99%E8%8A%99.png?v=f8m4b6wm5exhb424h8m3jr0vj1dc9ic", ap:0, cost:0, url:"", apNS:0, costNS:0, urlNS:"", stage:"", stageNS:""},
