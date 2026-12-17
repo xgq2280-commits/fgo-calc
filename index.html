@@ -1277,6 +1277,9 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     <span class="nanhai-boost" id="nanhaiBoost" style="display:none" title="当前加成数：2+4，将按照这个加成数来刷取副本，若加成未满12，则自动根据礼装掉率来增加加成。">
       助战加成2+<input type="number" id="nanhaiBoostIn" min="0" max="10" step="1" value="4">
     </span>
+    <span class="nanhai-boost" id="xmasBoost" style="display:none" title="当前加成数：2+4，将按照这个加成数来刷取副本，若加成未满12，则自动根据礼装掉率来增加加成。">
+      助战加成2+<input type="number" id="xmasBoostIn" min="0" max="10" step="1" value="4">
+    </span>
     <button class="re-enable" onclick="reEnable()" title="解除当前所有材料的禁用效果">解除禁用</button></div>
 
   <div class="grid" id="grid"></div>
@@ -2675,6 +2678,11 @@ function ovRate(m, d){
     const base = (v !== undefined ? v : m[1]) || 0;
     return base * (3 + nanhaiEffBoost()) / 3;
   }
+  // 圣诞2026 测试版（xmasRef 开启时）：最高掉落占位卡的无限池货币 わるい子くつした 同口径加成
+  if (d && d.id === "Xmas26-505" && m[0] === "わるい子くつした" && getSettings().xmasRef) {
+    const base = (v !== undefined ? v : m[1]) || 0;
+    return base * (3 + xmasEffBoost()) / 3;
+  }
   return v !== undefined ? v : (m[1] || 0);
 }
 // 南海「助战加成2+__」输入值（默认 4，有效范围 0-10；输入框仅 80614 页显示，隐藏时仍从 DOM 读取）
@@ -2770,6 +2778,96 @@ function nanhaiRunsForGap(baseRate, gap){
   if (r > 1 && nanhaiGainAt(r - 1, base, baseRate) >= gap) r -= 1;
   return r;
 }
+// ===== 圣诞2026 测试版（移植去年 80506 90++）：礼装加成 + 礼装掉落递增加成（机制仿南海 80614）=====
+// 去年 80506 90++「妖精のお手伝い 異境のグルメ」（94138610，40AP）：无限池货币 バレエ鑑賞チケット 期望 17.9964 个/把（Atlas num=3 ≈ 6 堆，每堆 3 个）；
+// ★5 活动礼装 December 23rd 掉落率 2.8576%/把，效果「バレエ鑑賞チケット ドロップ獲得数 +1（满破 +2）」；该活动无货币掉落加成从者 → 掉落加成只来自礼装。
+// 本期 ★5 礼装「白雪と共に」（9409830）效果相同（わるい子くつした ドロップ獲得数 +1 / 满破 +2），故沿用南海同一套模型：
+//   总加成 = 助战固定 +2（借满破礼装助战）+ 自持输入 base(0~10) + 刷取途中掉落礼装累积加成（dropBoostAfter）
+//   总加成封顶 12；货币每把 = 原始掉率 × (3 + 总加成) / 3；礼装期望每 1/掉率 ≈ 35 把掉 1 张
+const XMAS26_REF_DUN = "Xmas26-505";
+const XMAS26_REF_SOCK = "わるい子くつした";
+const XMAS26_REF_CE = "白雪と共に";
+const XMAS26_REF_CE_RATE = 0.028575510787255322; // 去年 90++ December 23rd 掉率（Atlas dropExpected）
+function xmasBoostVal(){
+  try {
+    const el = document.getElementById("xmasBoostIn");
+    if (el && el.value !== "") return Math.max(0, Math.min(10, parseInt(el.value, 10) || 0));
+    const v = getSettings().xmasBoost;
+    return Math.max(0, Math.min(10, v != null ? (parseInt(v, 10) || 0) : 4));
+  } catch(e){ return 4; }
+}
+// Xmas26-505 刷取次数（持久化 actRuns 80646 组；掉落礼装只在该副本发生）
+function xmasRefRuns(){
+  try {
+    const st = getSettings();
+    const ar = (st.actRuns || {})["80646"];
+    return (ar && ar[XMAS26_REF_DUN]) || 0;
+  } catch(e){ return 0; }
+}
+// 加成礼装（白雪と共に）当前有效掉率：双击改率优先，否则默认沿用去年 90++ 的 2.8576%
+function xmasCeDropRate(){
+  try {
+    const o = getRateOverrides();
+    const v = o[XMAS26_REF_DUN] && o[XMAS26_REF_DUN][XMAS26_REF_CE];
+    if (v !== undefined && v > 0) return v;
+  } catch(e){}
+  return XMAS26_REF_CE_RATE;
+}
+// 有效加成（分段加权平均）：与南海 nanhaiEffBoost 同公式，礼装掉率换成 xmasCeDropRate()
+function xmasEffBoost(){
+  const base = xmasBoostVal();
+  const runs = xmasRefRuns();
+  if (runs <= 0) return 2 + base;
+  const interval = 1 / xmasCeDropRate();
+  const full = Math.floor(runs / interval);
+  let w = 0;
+  for (let i = 0; i < full; i++) w += interval * (2 + base + dropBoostAfter(base, i));
+  w += (runs - full * interval) * (2 + base + dropBoostAfter(base, full));
+  return w / runs;
+}
+// 加成输入框鼠标停留文本
+function xmasTip(base){
+  const runs = xmasRefRuns();
+  const drops = Math.floor(runs * xmasCeDropRate());
+  const d = dropBoostAfter(base, drops);
+  return `当前加成数：2+${base}，将按照这个加成数来刷取副本，若加成未满12，则自动根据礼装掉率来增加加成（白雪と共に ${(xmasCeDropRate() * 100).toFixed(2)}%/把）。当前掉落加成+${d}（总加成${2 + base + d}）`;
+}
+// 指定把数下的分段加权期望产出（与 ovRate/xmasEffBoost 同口径）
+function xmasGainAt(runs, base, baseRate){
+  if (runs <= 0) return 0;
+  const interval = 1 / xmasCeDropRate();
+  const full = Math.floor(runs / interval);
+  let w = 0;
+  for (let i = 0; i < full; i++) w += interval * baseRate * (3 + 2 + base + dropBoostAfter(base, i)) / 3;
+  w += (runs - full * interval) * baseRate * (3 + 2 + base + dropBoostAfter(base, full)) / 3;
+  return w;
+}
+// 无限池货币需刷反解（同 nanhaiRunsForGap）：按分段递增加成逐段累计，找产出 ≥ 缺口的最小把数
+function xmasRunsForGap(baseRate, gap){
+  if (gap <= 0 || baseRate <= 0) return 0;
+  const base = xmasBoostVal();
+  const interval = 1 / xmasCeDropRate();
+  let runs = 0, gain = 0, k = 0;
+  while (gain < gap) {
+    const d = dropBoostAfter(base, k);
+    const perRun = baseRate * (3 + 2 + base + d) / 3;
+    if (perRun <= 0) break;
+    const need = Math.ceil((gap - gain) / perRun);
+    if (need <= interval) { runs += need; break; }
+    gain += interval * perRun;
+    runs += interval;
+    k++;
+    if (base + dropBoostAfter(base, k) >= 10) {
+      const d2 = dropBoostAfter(base, k);
+      const perRunMax = baseRate * (3 + 2 + base + d2) / 3;
+      runs += Math.ceil((gap - gain) / perRunMax);
+      break;
+    }
+  }
+  let r = Math.ceil(runs);
+  if (r > 1 && xmasGainAt(r - 1, base, baseRate) >= gap) r -= 1;
+  return r;
+}
 // 该材料掉率是否为百分比显示（否则为数量/M单位）
 function rateIsPct(k){ return !RATE_SUFFIX[k] && k.indexOf("星冠的结晶") !== 0 && k !== "魔芒石"; }
 
@@ -2790,7 +2888,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.86";
+const VERSION = "1.10.87";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -2871,6 +2969,7 @@ const DEFAULT_SETTINGS = {
   actRuns: {} // 各活动刷取次数即时持久化：{ 活动id: { 副本id: 次数 } }（切换活动不丢失）
   , showOnline: true // 页头「N 人在线」徽章（公共 MQTT 心跳，纯前端，可关）
   , xmasRef: false // 圣诞2026 隐藏测试开关：最高掉落待开放临时移植去年 80506 90++ 的无限池货币+礼装掉率（默认关，仅测试）
+  , xmasBoost: 4 // 圣诞2026 测试版（xmasRef 开启时）「助战加成2+__」输入值（默认 4；总加成=2+输入+掉落递增，封顶 12，影响 わるい子くつした 每把掉落）
 };
 // 术冠副本（Crown-Cast-7）在「物资无限池 80586」与「冠位戴冠战」本质同一副本（共享 CROWN_CAST_DUNGEONS[0] 对象），
 // 其刷取次数须跨活动同步 → actRuns 统一存入 shared 组，两活动读写同一份值
@@ -3097,7 +3196,7 @@ function openSettings(){
     `<label class="set-item" title="副本中已富余的材料不计入 AP 价值（便于判断该副本是否值得刷）。富余口径与剩余一致：库存+活动+已计入的刷取产出 ≥ 需求（含追加需求）；未填需求（0）也视为富余剔除"><input type="checkbox" id="setAutoOverflow" ${s.autoOverflow?"checked":""}><span>自动禁用溢出材料</span></label>` +
     `<label class="set-item" title="开启后可以将需求列切换为追加需求列：追加需求不影响需求列的数据，一并算入需求（适合需求来自Chaldea规划、又想额外多刷的情况）"><input type="checkbox" id="setRedundant" ${s.redundEnabled?"checked":""}><span>开启追加需求</span></label>` +
     `<label class="set-item" title="页头「N 人在线」徽章：用一个公共 MQTT 通道做心跳统计，只有随机 id 和时间戳，不含任何账号/库存数据；关掉后不再发心跳，也不会显示徽章"><input type="checkbox" id="setOnline" ${s.showOnline !== false ? "checked":""}><span>显示在线人数</span></label>` +
-    ((s.curAct || "final") === "80646" ? `<label class="set-item" title="测试用（默认关）：最高掉落本 94165505 还没开放，先拿去年圣诞无限池 90++「妖精のお手伝い 異境のグルメ」（40AP）的掉率当参考填进「最高掉落待开放」卡：每把 わるい子くつした 18.00 个 + ★5 礼装「白雪と共に」2.86%；常规材料不移植"><input type="checkbox" id="setXmasRef" ${s.xmasRef ? "checked":""}><span>圣诞2026：移植去年90++掉率（测试）</span></label>` : ``) +
+    ((s.curAct || "final") === "80646" ? `<label class="set-item" title="测试用（默认关）：最高掉落本 94165505 还没开放，先拿去年圣诞无限池 90++「妖精のお手伝い 異境のグルメ」（40AP）的掉率当参考填进「最高掉落待开放」卡：每把 わるい子くつした 18.00 个 + ★5 礼装「白雪と共に」2.86%；常规材料不移植。开启后活动标题旁出现「助战加成2+__」，按南海同款礼装加成机制计算货币每把掉落"><input type="checkbox" id="setXmasRef" ${s.xmasRef ? "checked":""}><span>圣诞2026：移植去年90++掉率（测试）</span></label>` : ``) +
     `</div>` +
     `<button class="mclose" id="setClose">关闭</button>`
   );
@@ -5521,7 +5620,8 @@ function openRateEdit(d, k){
   const meta = metaOf(k);
   const isPct = rateIsPct(k);
   const ov = getRateOverrides();
-  const isNanhaiCost = d.id === "Nanhai-909" && COST_KEY[k];
+  const isXmasCost = d.id === "Xmas26-505" && k === "わるい子くつした" && !!getSettings().xmasRef;
+  const isNanhaiCost = (d.id === "Nanhai-909" && COST_KEY[k]) || isXmasCost;
   const hasOv = ov[d.id] && ov[d.id][k] !== undefined;
   // 原始掉率（与外部资料一致，用户可改）；南海货币页面显示「加成后每把掉落」，非南海即原始率
   const baseRate = hasOv ? ov[d.id][k] : m[1];
@@ -5552,7 +5652,7 @@ function openRateEdit(d, k){
     // 原始率输入 → 实时预览当前加成下每把掉落（只读）
     rateEl.oninput = () => {
       const v = parseFloat(rateEl.value);
-      if (boostEl) boostEl.value = (!isFinite(v) || v <= 0) ? "" : fmt1(v * (3 + nanhaiEffBoost()) / 3);
+      if (boostEl) boostEl.value = (!isFinite(v) || v <= 0) ? "" : fmt1(v * (3 + (isXmasCost ? xmasEffBoost() : nanhaiEffBoost())) / 3);
     };
   } else {
     // 联动：掉率 ↔ AP效率（AP效率 = 40AP ÷ 掉率）
@@ -5976,6 +6076,34 @@ function applyActUI(){
         st.nanhaiBoost = raw;
         localStorage.setItem(SET_KEY, JSON.stringify(st));
         setTitleSafely(nb, nanhaiTip(raw));
+        recompute();
+      });
+    }
+  }
+  // 圣诞2026 测试版（xmasRef 开启时）：显示「助战加成2+__」输入框（同南海：助战2+基础+掉落礼装递增，总加成封顶12）
+  const xb = document.getElementById("xmasBoost");
+  if (xb) {
+    const showXB = cur === "80646" && !!s.xmasRef;
+    xb.style.display = showXB ? "" : "none";
+    const xbi = document.getElementById("xmasBoostIn");
+    if (xbi && !xbi._bound) {
+      xbi._bound = true;
+      xbi.value = getSettings().xmasBoost != null ? getSettings().xmasBoost : 4;
+      setTitleSafely(xb, xmasTip(parseInt(xbi.value, 10) || 0));
+      xbi.addEventListener("input", () => {
+        const raw = parseInt(xbi.value, 10);
+        if (isNaN(raw)) return;
+        if (raw < 0 || raw > 10) {
+          alert("数据错误！请重新选择加成数值！");
+          const last = getSettings().xmasBoost != null ? getSettings().xmasBoost : 4;
+          xbi.value = last;
+          setTitleSafely(xb, xmasTip(last));
+          return;
+        }
+        const st = getSettings();
+        st.xmasBoost = raw;
+        localStorage.setItem(SET_KEY, JSON.stringify(st));
+        setTitleSafely(xb, xmasTip(raw));
         recompute();
       });
     }
@@ -6764,6 +6892,13 @@ function recompute(skipBarter){
     const base = nbI ? (parseInt(nbI.value, 10) || 0) : 4;
     setTitleSafely(nbS, nanhaiTip(base));
   }
+  // 圣诞2026 测试版加成输入框 title：随刷取次数实时更新掉落加成（礼装掉率=xmasCeDropRate()，分段递增）
+  const xbS = document.getElementById("xmasBoost");
+  if (xbS && xbS.style.display !== "none") {
+    const xbI = document.getElementById("xmasBoostIn");
+    const base = xbI ? (parseInt(xbI.value, 10) || 0) : 4;
+    setTitleSafely(xbS, xmasTip(base));
+  }
   document.querySelectorAll(".ratetoggle").forEach(b => b.textContent = rateMode ? "AP效率" : "掉率");
   const cards = document.querySelectorAll("#grid .card");
   const DS = activeDungeons();
@@ -6825,6 +6960,12 @@ function recompute(skipBarter){
         // baseRate=用户覆盖的原始率（若有）或原始 m[1]，加成逻辑由 nanhaiRunsForGap 内统一应用
         runs = nanhaiRunsForGap((roV !== undefined ? roV : m[1]) || 0, gap);
       }
+      // 圣诞2026 测试版：无限池货币 わるい子くつした 同样按「分段掉落递增加成」反解需刷
+      if (d.id === "Xmas26-505" && m[0] === "わるい子くつした" && getSettings().xmasRef) {
+        const ro2 = getRateOverrides();
+        const roV2 = ro2["Xmas26-505"] && ro2["Xmas26-505"][m[0]];
+        runs = xmasRunsForGap((roV2 !== undefined ? roV2 : m[1]) || 0, gap);
+      }
       m._runs = runs;
       const needEl = tr.querySelector(".need");
       needEl.textContent = m[0] === "量子" ? "—" : (isCommon ? (gap > 0 ? "—" : "富余") : (runs > 0 ? runs : "富余"));
@@ -6866,7 +7007,9 @@ function recompute(skipBarter){
         const pctTxt = (Math.round(rate * 10000) / 100).toFixed(2) + "%";
         rateVal.textContent = pctTxt;
         rateVal.className = "rateval";
-        rateVal.title = "概念礼装掉落概率";
+        rateVal.title = (d.id === "Xmas26-505" && m[0] === "白雪と共に")
+          ? "概念礼装掉落概率（每掉 1 张：掉落加成 +1；自持满 5 张后每 4 张 +1；总加成封顶 12）"
+          : "概念礼装掉落概率";
       } else if (rateMode) {
         rateVal.textContent = suffix ? (PILLAR_AP / rate).toFixed(2) + " AP/" + suffix : (PILLAR_AP / rate).toFixed(1) + " AP";
         rateVal.className = "rateval apef";
@@ -6888,7 +7031,9 @@ function recompute(skipBarter){
           // 南海货币：当前加成（助战2+基础+掉落加成）下每把期望掉落；用户可改原始率
           rateVal.title = (d.id === "Nanhai-909" && COST_KEY[m[0]])
             ? "当前加成下每局掉落数量（单位" + suffix + "）" + (isOvr ? "（原始率已修改）" : "，随掉落加成与刷取次数自动变化")
-            : (suffix ? "每局掉落数量（单位" + suffix + "）" : "每局期望掉落率");
+            : (d.id === "Xmas26-505" && m[0] === "わるい子くつした" && !!st.xmasRef)
+              ? "当前加成下每局掉落数量（单位" + suffix + "）：原始率×(3+总加成)/3，总加成＝助战2+自持输入+掉落礼装递增（封顶12），随刷取次数自动变化" + (isOvr ? "（原始率已修改）" : "")
+              : (suffix ? "每局掉落数量（单位" + suffix + "）" : "每局期望掉落率");
         }
       }
       if (!d.lottery && !d.recipe) {
@@ -7257,8 +7402,9 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.86", date: "2026-12-17",
+  { v: "1.10.87", date: "2026-12-17",
     add: [
+      "圣诞2026 测试版（隐藏开关 xmasRef 开启时）新增加成机制，套用南海同款「助战加2+自持输入+礼装掉落递增」模型：活动标题旁出现「助战加成2+__」（默认 4，可填 0~10），总加成＝助战 2＋自持输入＋刷取途中掉落 ★5 礼装「白雪と共に」的累积加成（掉 1 张 +1；自持满 5 张后每 4 张 +1；总加成封顶 12）；「わるい子くつした」每把期望＝17.9964×(3+总加成)/3（助战2+输入4 时 54 个/把，满加成 90 个/把），礼装期望每约 35 把掉 1 张（2.8576%/把，可双击改率，递增随之联动），产出按实际刷取次数分段加权；需刷次数按递增公式反解",
       "圣诞2026（80646）隐藏测试开关：设置里（切到圣诞2026活动页时可见）新增「圣诞2026：移植去年90++掉率（测试）」，默认关闭。开启后把去年圣诞无限池「波赫约拉的圣诞前夜」（80506）90++「妖精のお手伝い 異境のグルメ」（40AP）的掉落临时填进「最高掉落待开放」占位卡：无限池抽取货币映射为每把 わるい子くつした 18.00 个（去年バレエ鑑賞チケット期望 17.9964），★5 活动礼装映射为「白雪と共に」2.86%/把（去年 December 23rd 掉落率 2.8576%）；常规材料（枪魔石/枪秘石/智慧のスカラベ/狂気の残滓/ランサーモニュメント 等）不移植。关闭即还原空占位卡，对其他用户零影响",
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
       "活动页挂出自由本占位卡（最高掉落本未开，掉率先留空，卡片显示「掉落数据待补齐」）",
