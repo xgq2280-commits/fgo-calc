@@ -2029,7 +2029,14 @@ const DUNGEONS_80646 = XMAS26_FREE_DUNGEONS.concat([XMAS26_LOTTERY_DUNGEON]);
 // 混沌之爪 / 封魔灯 / 晓光炉心 / 枯淡勾玉 / 万用立方体
 // 兑换上限 = 当前设置的刷取池数 × 2；兑换所得计入 80646 活动产出（actGain / gainDetail）
 // 蛋糕本数据对象（提前声明，见下方 cakeCardHTML 注释；勿删）
-const XMAS26_CAKE = { name: "蛋糕本", drops: [] };
+// 数据源：Atlas JP quest 94165600（Lv.60「アンチクリスマスにも祝福を」），样本 5 把
+// 掉落：狂之辉石 0.6/把（3/5）、黑曜锐刃（小刀）0.2/把（1/5）；另掉活动道具「ゴシックベル」24.4/把（122/5）
+// 消耗：ステンドケーキ×5/次；无限池每箱 4 个（1 箱≈0.8 次）
+const XMAS26_CAKE = {
+  name: "蛋糕本", lv: 60, consume: 5, perPool: 4, runs: 5,
+  drops: [["狂之辉石", 0.6], ["小刀", 0.2]],
+  eventDrop: ["ゴシックベル", 24.4]
+};
 const XMAS26_TICKET = {
   aid: "80646",
   name: "圣诞2026交换券",
@@ -2931,7 +2938,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.93";
+const VERSION = "1.10.94";
 const BARTER_VERSION = "0.7.1";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -7500,10 +7507,11 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.93", date: "2026-12-18",
+  { v: "1.10.94", date: "2026-12-18",
     add: [
       "导入 Chaldea 数据新增读取规划里的主线记录（mainStories）：按勾选的「固定掉落 / 通关奖励」计入活动获取列，已内置从 Chaldea 官方数据汇总的全部主线章节固定掉落与通关奖励（含 407 终章、501 郷愁永巡刻盤 パスト・カルデア）",
-      "导入规则新增隐藏活动过滤：网页已隐藏的活动（80559 方舟、80586 物资）即使 Chaldea 文件里仍勾选启用，也不再抓取其固定+商店奖励（80586 现已在 Chaldea 侧关闭，仍保留硬过滤防止重新勾选）"
+      "导入规则新增隐藏活动过滤：网页已隐藏的活动（80559 方舟、80586 物资）即使 Chaldea 文件里仍勾选启用，也不再抓取其固定+商店奖励（80586 现已在 Chaldea 侧关闭，仍保留硬过滤防止重新勾选）",
+      "圣诞2026「蛋糕本」面板补上 Lv.60「アンチクリスマスにも祝福を」首份掉落数据（Atlas 样本 5 把）：常规素材 狂之辉石≈0.6/把、黑曜锐刃（小刀）≈0.2/把；面板同时标明每次消耗ステンドケーキ×5、无限池每箱 4 个（约 0.8 次/箱），以及通关另掉活动道具「ゴシックベル」≈24.4/把（不进材料规划）"
     ],
     opt: [
       "Chaldea 数据导入确认弹窗的说明补上「主线记录」与「隐藏活动不抓取」口径"
@@ -8259,8 +8267,8 @@ function xsRender(){
   if (box) box.innerHTML = xsPanelHTML();
 }
 /* ===== 蛋糕本（「ステンドケーキ」で挑む特別なクエスト）=====
-   官方：消耗无限池抽到的「ステンドケーキ」（每箱 4 个）挑战的特别副本，通关获得大量活动道具。
-   掉落明细暂无可靠样本 → 面板先占位「掉落数据待补齐」；等数据齐全后把 [网页材料键, 期望个数/把] 填进 XMAS26_CAKE.drops 即可自动列出（与副本卡同一口径）。
+   官方：Lv.60「アンチクリスマスにも祝福を」（quest 94165600），消耗无限池抽到的「ステンドケーキ」×5（每箱 4 个）挑战，
+   掉落：狂之辉石 / 黑曜锐刃（小刀），另掉活动道具「ゴシックベル」；Atlas 样本仅 5 把，先把常规材料填进 XMAS26_CAKE.drops 自动列出（与副本卡同一口径）。
    注意：XMAS26_CAKE 必须在文件前部声明（顶层 applySettings()→applyActUI()→renderCustomDrops()→xsRender()→cakeCardHTML() 会提前读它，
    若声明留在后面，当前活动=80646 时刷新会因 TDZ 抛 ReferenceError 导致整页半渲染） */
 function cakeCardHTML(){
@@ -8277,12 +8285,13 @@ function cakeCardHTML(){
           + '</div>';
       }).join("") + '</div>'
     : '<div class="rc-ph"><div class="rc-ph-t">掉落数据待补齐</div><div class="rc-ph-s">消耗「ステンドケーキ」挑战的特别副本<br>待开放 / 样本齐全后在此列出每把期望掉落</div></div>';
+  const evNote = XMAS26_CAKE.eventDrop ? '通关另掉活动道具「' + XMAS26_CAKE.eventDrop[0] + '」约 ' + XMAS26_CAKE.eventDrop[1] + ' 个/把' : '通关获得大量活动道具';
   return '<div class="vmonth rccake">'
-    + '<div class="vmhead"><b>' + XMAS26_CAKE.name + '</b><span class="vnytag">特别本</span>'
-    + '<span class="vmbar">' + (drops.length ? '共 <b>' + drops.length + '</b> 种掉落' : '掉落待补齐') + '</span></div>'
-    + '<span class="vmsub">「ステンドケーキ」で挑む特別なクエスト · 通关获得大量活动道具（ステンドケーキ 来自无限池每箱 4 个）</span>'
+    + '<div class="vmhead"><b>' + XMAS26_CAKE.name + '</b><span class="vnytag">Lv.60 特别本</span>'
+    + '<span class="vmbar">' + (drops.length ? '样本 ' + XMAS26_CAKE.runs + ' 把 · 共 <b>' + drops.length + '</b> 种常规掉落' : '掉落待补齐') + '</span></div>'
+    + '<span class="vmsub">「ステンドケーキ」×' + XMAS26_CAKE.consume + '/次 · 每箱 ' + XMAS26_CAKE.perPool + ' 个（约 ' + (XMAS26_CAKE.perPool / XMAS26_CAKE.consume) + ' 次/箱） · ' + evNote + '</span>'
     + body
-    + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（按掉率样本填入）' : '具体掉落数据等开放后再补') + '</span></div>'
+    + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（Atlas 样本仅 ' + XMAS26_CAKE.runs + ' 把，后续补齐后自动更新）' : '具体掉落数据等开放后再补') + '</span></div>'
     + '</div>';
 }
 var _xsq = null;
