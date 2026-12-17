@@ -1120,28 +1120,38 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
 #voucherSection .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.75}
 #voucherSection .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer}
 #voucherSection .vclr:hover{border-color:#c9a227;color:#c9a227}
-/* ===== 圣诞2026交换券（80646 活动页·用户自定义掉落上方；样式照搬素材交换券 .vmonth）===== */
-#xsTicketCard{margin-bottom:10px}
-#xsTicketCard .vmonth{border:1px solid rgba(201,162,39,.55);border-radius:10px;padding:10px 12px 8px;background:rgba(201,162,39,.06)}
-#xsTicketCard .vmhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
-#xsTicketCard .vmhead b{font-size:15px}
-#xsTicketCard .vnytag{font-size:11px;padding:1px 6px;border-radius:9px;background:#c9a227;color:#fff}
-#xsTicketCard .vmbar{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
-#xsTicketCard .vmbar b{color:#c9a227;font-size:13px}
-#xsTicketCard .vmsub{display:block;font-size:12px;opacity:.65;margin-bottom:6px}
-#xsTicketCard .vcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
-#xsTicketCard .vcol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:9px;border:1px solid transparent}
-#xsTicketCard .vcol.on{border-color:var(--dglow);background:color-mix(in srgb,var(--dglow) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 35%,transparent)}
-#xsTicketCard .vcol .vtile{width:100%;max-width:104px;cursor:pointer}
-#xsTicketCard .vnm{font-size:12px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}
-#xsTicketCard .vcol.on .vnm{color:var(--dglow);font-weight:600}
-#xsTicketCard .vnum{width:100%;max-width:56px;text-align:center;padding:3px 2px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px;font-variant-numeric:tabular-nums}
-#xsTicketCard .vnum:focus{outline:none;border-color:#c9a227}
-#xsTicketCard .vday{font-size:11px;opacity:.7;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.55);padding-bottom:1px}
-#xsTicketCard .vday:hover{opacity:1;color:#c9a227;border-bottom-color:#c9a227}
-#xsTicketCard .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;opacity:.75}
-#xsTicketCard .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer}
-#xsTicketCard .vclr:hover{border-color:#c9a227;color:#c9a227}
+/* ===== 圣诞2026 专属面板（80646 活动页·用户自定义掉落上方）：左=蛋糕本 右=圣诞交换券，卡片尺寸与素材交换券页一致 ===== */
+#xsPanelRow{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px;margin-bottom:10px}
+#xsPanelRow > div{display:flex;min-width:0}
+#xsPanelRow > div > .vmonth{flex:1;min-width:0;display:flex;flex-direction:column;border:1px solid rgba(201,162,39,.55);border-radius:10px;padding:10px 12px 8px;background:rgba(201,162,39,.06)}
+#xsPanelRow .vmhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:2px}
+#xsPanelRow .vmhead b{font-size:15px}
+#xsPanelRow .vnytag{font-size:11px;padding:1px 6px;border-radius:9px;background:#c9a227;color:#fff}
+#xsPanelRow .vmbar{margin-left:auto;font-size:12px;opacity:.85;white-space:nowrap}
+#xsPanelRow .vmbar b{color:#c9a227;font-size:13px}
+#xsPanelRow .vmsub{display:block;font-size:12px;opacity:.65;margin-bottom:6px}
+#xsPanelRow .vcols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+#xsPanelRow .vcol{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;border-radius:9px;border:1px solid transparent;min-width:0}
+#xsPanelRow .vcol.on{border-color:var(--dglow);background:color-mix(in srgb,var(--dglow) 12%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--dglow) 35%,transparent)}
+#xsPanelRow .vcol .vtile{width:100%;max-width:104px;cursor:pointer}
+#xsPanelRow .vnm{font-size:12px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}
+#xsPanelRow .vcol.on .vnm{color:var(--dglow);font-weight:600}
+#xsPanelRow .vnum{width:100%;max-width:56px;text-align:center;padding:3px 2px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:14px;font-variant-numeric:tabular-nums}
+#xsPanelRow .vnum:focus{outline:none;border-color:#c9a227}
+#xsPanelRow .vday{font-size:11px;opacity:.7;white-space:nowrap;cursor:pointer;border-bottom:1px dashed rgba(201,162,39,.55);padding-bottom:1px}
+#xsPanelRow .vday:hover{opacity:1;color:#c9a227;border-bottom-color:#c9a227}
+#xsPanelRow .vfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto;padding-top:8px;font-size:12px;opacity:.75}
+#xsPanelRow .vclr{padding:2px 8px;border-radius:6px;border:1px solid rgba(128,128,128,.45);background:transparent;color:inherit;font-size:11px;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+#xsPanelRow .vclr:hover{border-color:#c9a227;color:#c9a227}
+/* 蛋糕本（特别本）：占位 + 掉落小格 */
+#xsCakeCard .rc-ph{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px dashed rgba(128,128,128,.45);border-radius:8px;margin-top:6px;padding:18px 12px;text-align:center}
+#xsCakeCard .rc-ph-t{font-size:14px;font-weight:600;letter-spacing:1px;opacity:.85}
+#xsCakeCard .rc-ph-s{font-size:12px;opacity:.6;line-height:1.6}
+#xsCakeCard .rc-drops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+#xsCakeCard .rc-drop{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+#xsCakeCard .rc-drop .dense-item{width:100%;max-width:104px}
+#xsCakeCard .rc-drop .vnm{font-size:12px;line-height:1.2;text-align:center;min-height:30px;display:flex;align-items:center;justify-content:center}
+#xsCakeCard .rc-drop .rc-exp{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
 /* 券数量编辑弹窗 */
 .vq{display:flex;flex-direction:column;align-items:center;gap:6px;padding-bottom:2px;text-align:center}
 .vq-stat{margin:4px 0 2px;font-size:13px}
@@ -1281,7 +1291,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
         <span class="slider"></span>
       </label>
     </h2>
-    <div id="xsTicketCard" style="display:none"></div>
+    <div id="xsPanelRow" style="display:none"><div id="xsCakeCard"></div><div id="xsTicketCard"></div></div>
     <div class="card reg-card">
       <div class="densegrid" id="cdDense"></div>
     </div>
@@ -2754,7 +2764,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.83";
+const VERSION = "1.10.84";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -7210,7 +7220,7 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.83", date: "2026-12-17",
+  { v: "1.10.84", date: "2026-12-17",
     add: [
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
       "活动页挂出自由本占位卡（最高掉落本未开，掉率先留空，卡片显示「掉落数据待补齐」）",
@@ -7221,7 +7231,8 @@ const UPDATES = [
       "圣诞2026（80646）的活动页改版：4 个低级自由本（Lv20/40/60/70）先隐藏（最高掉落的 Lv75 还没开放，低级本掉率没有参考价值），只留一张占位卡「最高掉落待开放」，等 12/23 前后 94165505 开放、掉率样本充足后直接把那张卡填上",
       "圣诞2026 的内置固定获取改成和其它活动同一口径（通关奖励 + 固定掉落，不含登录奖励）：序章 睿智的业火×10、自由本首通 赤铜果实×2、白银果实×2、黄金果实×1；14 天特别登录奖励（黄金×2、白银×12）不计入，和以前活动一样",
       "无限池逻辑改成按活动读各自的池表（d.pools）：80586 与 80646 各有自己的一套「1~10 池 + 10+ 池」，池号切换按钮、每箱 AP 价值、产出计入剩余、活动跳转弹窗都按当前活动取数",
-      "导入 Chaldea 数据时，无限池池数按 lottery id 分别识别（805861→物资活动、806461→圣诞2026），只写入当前活动对应的无限池卡片"
+      "导入 Chaldea 数据时，无限池池数按 lottery id 分别识别（805861→物资活动、806461→圣诞2026），只写入当前活动对应的无限池卡片",
+      "圣诞2026 的交换券面板不再拉满整行，卡片宽度与素材交换券页一致；「用户自定义掉落」上方改成左右两张卡：左边新增「蛋糕本」特别副本掉落面板（消耗「ステンドケーキ」挑战的特别本，掉落数据待补齐、等开放后再填），右边是圣诞2026交换券兑换面板"
     ],
     fix: [
       "导入 Chaldea 数据回填无限池池数时，原先固定写到 80586 的刷取次数分组；现在写到当前活动自己的分组，避免跨活动串数"
@@ -7921,20 +7932,48 @@ function xsPanelHTML(){
     + '<span class="vmbar">已排 <b>' + used + '</b>/' + cap + ' 张</span></div>'
     + '<span class="vmsub">クリスマス2026交換券 · 无限池每箱 2 张 · 当前 <b>' + pools + '</b> 池 → 上限 ' + cap + ' 张 · 1 张换 1 个，五种材料合计上限 ' + cap + ' 张</span>'
     + '<div class="vcols">' + cols + '</div>'
-    + '<div class="vfoot"><span>' + (pools > 0 ? '上限 ' + cap + ' 张 = ' + pools + ' 池 × ' + XMAS26_TICKET.perPool + ' 张/箱（改无限池卡片里的刷取次数，上限自动跟着变）' : '还没填无限池刷取池数 → 上限 0；在「无限池·每箱奖励」卡片填池数后自动放开') + '</span>'
+    + '<div class="vfoot"><span title="' + (pools > 0 ? '上限 ' + cap + ' 张 = ' + pools + ' 池 × ' + XMAS26_TICKET.perPool + ' 张/箱；改无限池卡片里的刷取池数，上限自动跟着变' : '在「无限池·每箱奖励」卡片填刷取池数后自动放开上限') + '">' + (pools > 0 ? '上限 ' + cap + ' 张（' + pools + ' 池 × ' + XMAS26_TICKET.perPool + '）' : '未填池数 → 上限 0') + '</span>'
     + '<button class="vclr" onclick="xsClear()" title="把圣诞交换券已排的清空">清空</button></div>'
     + '</div>';
 }
 function xsRender(){
-  const box = document.getElementById("xsTicketCard");
-  if (!box) return;
+  const row = document.getElementById("xsPanelRow");
+  if (!row) return;
+  const box = document.getElementById("xsTicketCard"), ck = document.getElementById("xsCakeCard");
   const st = getSettings();
-  if ((st.curAct || "final") !== XMAS26_TICKET.aid) { box.style.display = "none"; box.innerHTML = ""; return; }
+  if ((st.curAct || "final") !== XMAS26_TICKET.aid) { row.style.display = "none"; if (box) box.innerHTML = ""; if (ck) ck.innerHTML = ""; return; }
   // 池数调小导致已排超上限：把裁剪后的有效值写回，显示与存储保持一致
   const raw = xsReadRaw(), eff = xsUnits();
   if (raw.join(",") !== eff.join(",")) xsWrite(eff);
-  box.style.display = "";
-  box.innerHTML = xsPanelHTML();
+  row.style.display = "";
+  if (ck) ck.innerHTML = cakeCardHTML();
+  if (box) box.innerHTML = xsPanelHTML();
+}
+/* ===== 蛋糕本（「ステンドケーキ」で挑む特別なクエスト）=====
+   官方：消耗无限池抽到的「ステンドケーキ」（每箱 4 个）挑战的特别副本，通关获得大量活动道具。
+   掉落明细暂无可靠样本 → 面板先占位「掉落数据待补齐」；等数据齐全后把 [网页材料键, 期望个数/把] 填进 XMAS26_CAKE.drops 即可自动列出（与副本卡同一口径）。*/
+const XMAS26_CAKE = { name: "蛋糕本", drops: [] };
+function cakeCardHTML(){
+  const drops = XMAS26_CAKE.drops || [];
+  const body = drops.length
+    ? '<div class="rc-drops">' + drops.map(([k, n]) => {
+        const meta = metaOf(k), info = bMatInfo(k), lack = info.remRaw < 0;
+        return '<div class="rc-drop" title="' + dispName(k) + "：每把期望 " + n + " 个；库存 " + info.inv + "，剩余 " + info.rem + '">'
+          + '<div class="dense-item btile vtile" data-vm="' + k + '" onclick="openRemJump(this.getAttribute(\'data-vm\'))">'
+          + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
+          + '<div class="dnums"><div class="inv">' + info.inv + '</div><div class="rem ' + (lack ? 'lack' : 'ok') + '">' + info.rem + '</div></div></div>'
+          + '<div class="vnm">' + dispName(k) + '</div>'
+          + '<div class="rc-exp">≈ ' + n + ' / 把</div>'
+          + '</div>';
+      }).join("") + '</div>'
+    : '<div class="rc-ph"><div class="rc-ph-t">掉落数据待补齐</div><div class="rc-ph-s">消耗「ステンドケーキ」挑战的特别副本<br>待开放 / 样本齐全后在此列出每把期望掉落</div></div>';
+  return '<div class="vmonth rccake">'
+    + '<div class="vmhead"><b>' + XMAS26_CAKE.name + '</b><span class="vnytag">特别本</span>'
+    + '<span class="vmbar">' + (drops.length ? '共 <b>' + drops.length + '</b> 种掉落' : '掉落待补齐') + '</span></div>'
+    + '<span class="vmsub">「ステンドケーキ」で挑む特別なクエスト · 通关获得大量活动道具（ステンドケーキ 来自无限池每箱 4 个）</span>'
+    + body
+    + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（按掉率样本填入）' : '具体掉落数据等开放后再补') + '</span></div>'
+    + '</div>';
 }
 var _xsq = null;
 function xsOpenQty(idx){ _xsq = idx; xsQtyRender(); }
