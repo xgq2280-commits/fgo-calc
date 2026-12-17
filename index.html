@@ -1981,6 +1981,7 @@ function applyXmasRef(){
   const on = !!getSettings().xmasRef;
   d0.name = on ? XMAS26_REF.name : "最高掉落待开放";
   d0.mats = on ? XMAS26_REF.mats.map(m => [...m]) : [];
+  d0.lotteryLink = on; // 测试版：与无限池卡（Lottery-80646）池数 ↔ 把数联动（复用 lotteryLink 卡片样式与换算钩子）
   d0.refNote = on ? XMAS26_REF.note : "";
 }
 // 无限池（lottery 806461）：消耗「わるい子くつした」(94165405) ×2 抽 1 次；每箱 300 个槽位（共 600 只袜子）
@@ -2868,6 +2869,44 @@ function xmasRunsForGap(baseRate, gap){
   if (r > 1 && xmasGainAt(r - 1, base, baseRate) >= gap) r -= 1;
   return r;
 }
+// ===== 圣诞2026 测试版：无限池「预期池数」↔ Xmas26-505「副本次数」互相换算（同物资活动 池数↔副本把数）=====
+// 每池需 わるい子くつした×600（每箱 300 抽 × 每次 2 只）；把数反解走 xmasRunsForGap（加成/礼装掉落随刷取递增）→ 最小把数
+function xmasRefBaseRate(){
+  const d = XMAS26_FREE_DUNGEONS[0];
+  const m = ((d && d.mats) || []).find(x => x[0] === "わるい子くつした");
+  if (!m) return 0;
+  const ro = getRateOverrides();
+  const v = ro["Xmas26-505"] && ro["Xmas26-505"]["わるい子くつした"];
+  return (v !== undefined ? v : m[1]) || 0;
+}
+// 池数 → 最少把数
+function xmasPoolsToRuns(pools){
+  const n = Math.max(0, parseInt(pools, 10) || 0);
+  if (n <= 0) return 0;
+  return xmasRunsForGap(xmasRefBaseRate(), n * 600);
+}
+// 把数 → 可完成的池数（向下取整）
+function xmasRunsToPools(runs){
+  const r = Math.max(0, parseInt(runs, 10) || 0);
+  if (r <= 0) return 0;
+  return Math.floor(xmasGainAt(r, xmasBoostVal(), xmasRefBaseRate()) / 600);
+}
+// 加成/掉率变化后：若已填预期池数（>0），按最新加成重算 Xmas26-505 把数并写回输入框与 actRuns
+function xmasSyncRunsFromPools(){
+  try {
+    const st = getSettings();
+    if (st.curAct !== "80646" || !st.xmasRef) return false;
+    const pools = xsPools();
+    if (!(pools > 0)) return false;
+    const runs = xmasPoolsToRuns(pools);
+    const c = [...document.querySelectorAll("#grid .card")].find(x => x._d && x._d.id === "Xmas26-505");
+    if (!c) return false;
+    const ri = c.querySelector(".runsInput");
+    if (ri && (parseInt(ri.value, 10) || 0) !== runs) ri.value = runs;
+    saveActRunsFor("80646", "Xmas26-505", runs);
+    return true;
+  } catch(e){ return false; }
+}
 // 该材料掉率是否为百分比显示（否则为数量/M单位）
 function rateIsPct(k){ return !RATE_SUFFIX[k] && k.indexOf("星冠的结晶") !== 0 && k !== "魔芒石"; }
 
@@ -2888,7 +2927,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.87";
+const VERSION = "1.10.88";
 const BARTER_VERSION = "0.6";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3242,6 +3281,7 @@ function openSettings(){
     localStorage.setItem(SET_KEY, JSON.stringify(st));
     applySettings();
     rebuildGrid();
+    if (this.checked) { xmasSyncRunsFromPools(); recompute(); }
   });
   document.getElementById("setClose").addEventListener("click", closeModal);
 }
@@ -4773,7 +4813,7 @@ function confirmChaldea(){
       const poolD = dd.lottery ? dd : activeDungeons().find(x => x.lottery);
       const cb = (poolD && poolD.chaldeaBoxes) || 0;
       if (!(cb > 0)) return;
-      ri.value = dd.lottery ? cb : Math.ceil(cb * 600 / lotteryStoneRate(dd));
+      ri.value = dd.lottery ? cb : (dd.id === "Xmas26-505" ? xmasPoolsToRuns(cb) : Math.ceil(cb * 600 / lotteryStoneRate(dd)));
       // 导入填写的刷取次数同步写入 actRuns（actGain 从 actRuns 读取，否则刷新后丢失）
       saveActRunsFor(curAid, dd.id, ri.value);
     });
@@ -5675,6 +5715,7 @@ function openRateEdit(d, k){
     setRateOverrides(o);
     closeModal();
     recompute();
+    if (d.id === "Xmas26-505") { xmasSyncRunsFromPools(); recompute(); }
   };
   document.getElementById("rateEditReset").onclick = () => {
     const o = getRateOverrides();
@@ -5683,6 +5724,7 @@ function openRateEdit(d, k){
     setRateOverrides(o);
     closeModal();
     recompute();
+    if (d.id === "Xmas26-505") { xmasSyncRunsFromPools(); recompute(); }
   };
 }
 // 某活动的刷取产出（按材料键汇总；终章=8柱，方舟=对舰战，均按 runs×掉率）
@@ -6103,6 +6145,7 @@ function applyActUI(){
         const st = getSettings();
         st.xmasBoost = raw;
         localStorage.setItem(SET_KEY, JSON.stringify(st));
+        xmasSyncRunsFromPools(); // 已填池数时按新加成重算把数
         setTitleSafely(xb, xmasTip(raw));
         recompute();
       });
@@ -6613,15 +6656,19 @@ function build(){
     // 无限池卡文案里的每把魔芒石个数按有效掉率实时取值（不写死 244.84）
     const _ldRate = d.lottery ? (function(){
       const ld = activeDungeons().find(x => x.lotteryLink);
-      return ld ? fmt1(lotteryStoneRate(ld)) : "";
+      if (!ld) return "";
+      return ld.id === "Xmas26-505" ? "" : fmt1(lotteryStoneRate(ld));
     })() : "";
+    const _lotTitle = (d.lottery && d.id === "Lottery-80646")
+      ? "预期池数（无限池刷取次数）；与副本次数按公式互相换算（每池需 わるい子くつした×600，按当前加成与礼装掉落递增自动反解最小把数）"
+      : ("预期池数（无限池刷取次数）；与下方副本次数按公式互相换算（每池600魔芒石" + (_ldRate ? "，10加成每把" + _ldRate + "个" : "") + "）");
     head.innerHTML =
       `<div class="hl"><div class="name"><img class="pillar-icon" src="${PILLAR_ICONS[d.id] || ""}" alt="" onerror="this.remove()">${dispN} ${clsIconHtml}` +
       `<span class="badge aptop" title="当前AP价值最高" style="display:none">AP TOP!</span></div>` +
       `<div class="sub">${d.id}${d.refNote ? " · " + d.refNote : ""}</div>${poolBar}${d.recipe ? `<div class="rec-cost">消耗：${costHtml(d.pools[d.pool].cost, 1)}</div>` : ""}</div>` +
       ((d.lottery || d.lotteryLink || d.recipe)
         ? (d.lottery
-          ? `<div class="runsctrl">预期池数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}" title="预期池数（无限池刷取次数）；与下方副本次数按公式互相换算（每池600魔芒石${_ldRate ? "，10加成每把" + _ldRate + "个" : ""}）"> <button class="runsAuto" title="清零：将预期池数复位为 0 次">↺</button></div>`
+          ? `<div class="runsctrl">预期池数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}" title="${_lotTitle}"> <button class="runsAuto" title="清零：将预期池数复位为 0 次">↺</button></div>`
           : (d.recipe
               ? `<div class="runsctrl">换取次数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}" title="换取次数（料理配方，消耗蔬菜/海鲜/肉换取随机材料；各材料按掉率期望产出，计入活动获取与剩余）"> <button class="runsAuto" title="清零：将换取次数复位为 0 次">↺</button></div>`
               : `<div class="runsctrl">副本次数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}" title="副本次数（副本把数，40AP/把）；与上方预期池数按公式互相换算，改任一边自动计算另一边"> <button class="runsAuto" title="清零：将副本次数复位为 0 次">↺</button>` +
@@ -6812,8 +6859,8 @@ function build(){
         if (!dd || !(dd.lottery || dd.lotteryLink)) return;
         const ri = c.querySelector(".runsInput");
         if (!ri) return;
-        if (d.lottery && dd.lotteryLink) ri.value = Math.ceil(v * 600 / lotteryStoneRate(dd));        // 池数 → 副本把数
-        else if (d.lotteryLink && dd.lottery) ri.value = Math.floor(v * lotteryStoneRate(d) / 600);  // 把数 → 池数
+        if (d.lottery && dd.lotteryLink) ri.value = dd.id === "Xmas26-505" ? xmasPoolsToRuns(v) : Math.ceil(v * 600 / lotteryStoneRate(dd));        // 池数 → 副本把数
+        else if (d.lotteryLink && dd.lottery) ri.value = d.id === "Xmas26-505" ? xmasRunsToPools(v) : Math.floor(v * lotteryStoneRate(d) / 600);  // 把数 → 池数
         // 程序赋值不触发 input → 同步写入 actRuns，否则刷新后联动值丢失（actGain 读不到）
         saveActRunsFor(getSettings().curAct || "final", dd.id, ri.value);
       });
@@ -7091,8 +7138,16 @@ function recompute(skipBarter){
     if (d.lottery) {
       // 无限池：输入为预期池数，_runs 即池数（lotteryGain 累计用）
       d._runs = curRuns;
-      const rateTxt = lotteryLinkD ? "，10加成每把" + fmt1(lotteryStoneRate(lotteryLinkD)) + "个" : "";
-      runsInput.title = "预期池数（无限池刷取次数）；与下方副本次数按公式互相换算（每池600魔芒石" + rateTxt + "）";
+      if (d.id === "Lottery-80646") {
+        // 圣诞2026 测试版：每池 600 只袜子，把数按加成/礼装掉落递增自动反解
+        const ld0 = DS.find(x => x.id === "Xmas26-505");
+        const sockRow = ld0 && (ld0.mats || []).find(mm => mm[0] === "わるい子くつした");
+        const curRate = sockRow ? ovRate(sockRow, ld0) : 0;
+        runsInput.title = "预期池数（无限池刷取次数）；与副本次数按公式互相换算（每池需 わるい子くつした×600" + (curRate > 0 ? "，当前加成下约" + fmt1(curRate) + "个/把" : "") + "；填池数会按当前加成与礼装掉落递增自动算出最小把数）";
+      } else {
+        const rateTxt = lotteryLinkD ? "，10加成每把" + fmt1(lotteryStoneRate(lotteryLinkD)) + "个" : "";
+        runsInput.title = "预期池数（无限池刷取次数）；与下方副本次数按公式互相换算（每池600魔芒石" + rateTxt + "）";
+      }
     } else if (d.recipe) {
       // 料理配方卡：输入为换取次数（消耗蔬菜/海鲜/肉换取随机材料；按掉率期望产出，计入活动获取）
       d._runs = curRuns;
@@ -7101,7 +7156,9 @@ function recompute(skipBarter){
       // 副本卡片（冠位研鑽戦）：输入为副本次数（副本把数），_runs 即把数（副本掉落按把数计）；换算苹果数
       d._runs = curRuns;
       d._extraRuns = planRuns; // 存档存计划把数（不是「还差」）
-      runsInput.title = "副本次数（副本把数，40AP/把）；与上方预期池数按公式互相换算，改任一边自动计算另一边";
+      runsInput.title = (d.id === "Xmas26-505")
+        ? "副本次数（副本把数，40AP/把）；与无限池预期池数互相换算，改任一边自动计算另一边（每池需 わるい子くつした×600，填池数时按加成与礼装掉落递增反解最小把数）"
+        : "副本次数（副本把数，40AP/把）；与上方预期池数按公式互相换算，改任一边自动计算另一边";
       const apEl = card.querySelector(".lotteryRuns b");
       if (apEl) apEl.textContent = apCap > 0 ? Math.ceil(curRuns * PILLAR_AP / apCap) : 0;
     }
@@ -7170,10 +7227,19 @@ function recompute(skipBarter){
         const poolD = DS.find(x => x.lottery);
         const boxAp = poolD ? (poolD._boxAp != null ? poolD._boxAp : lotteryPoolApValue(poolD.pool, storm, poolD.pools)) : 0;
         if (poolD) poolD._boxAp = boxAp;
-        boxGain = (lotteryStoneRate(d) / 600) * boxAp;
-        apTotal += boxGain;
         const info = card.querySelector(".apinfo");
-        if (info) info.title = "每局AP价值 ≈ " + apTotal.toFixed(1) + " AP\n= 直接掉落 " + (apTotal - boxGain).toFixed(1) + " AP + 无限池折算 " + boxGain.toFixed(1) + " AP\n无限池折算：每把魔芒石 " + fmt1(lotteryStoneRate(d)) + " 个 ÷ 每池 600 个 × 每池 AP 价值 " + boxAp.toFixed(1) + " AP（池内富余/禁用的材料不计）";
+        if (d.id === "Xmas26-505") {
+          // 圣诞2026 测试版：每把袜子 ÷ 每池 600 只 × 每箱 AP 价值
+          const sockRow = (d.mats || []).find(mm => mm[0] === "わるい子くつした");
+          const sockRate = sockRow ? ovRate(sockRow, d) : 0;
+          boxGain = (sockRate / 600) * boxAp;
+          apTotal += boxGain;
+          if (info) info.title = "每局AP价值 ≈ " + apTotal.toFixed(1) + " AP\n= 直接掉落 " + (apTotal - boxGain).toFixed(1) + " AP + 无限池折算 " + boxGain.toFixed(1) + " AP\n无限池折算：每把 わるい子くつした " + fmt1(sockRate) + " 个 ÷ 每池 600 个 × 每池 AP 价值 " + boxAp.toFixed(1) + " AP（池内富余/禁用的材料不计）";
+        } else {
+          boxGain = (lotteryStoneRate(d) / 600) * boxAp;
+          apTotal += boxGain;
+          if (info) info.title = "每局AP价值 ≈ " + apTotal.toFixed(1) + " AP\n= 直接掉落 " + (apTotal - boxGain).toFixed(1) + " AP + 无限池折算 " + boxGain.toFixed(1) + " AP\n无限池折算：每把魔芒石 " + fmt1(lotteryStoneRate(d)) + " 个 ÷ 每池 600 个 × 每池 AP 价值 " + boxAp.toFixed(1) + " AP（池内富余/禁用的材料不计）";
+        }
       }
       // 南海：盛料按料理配方产出折算成额外 AP（只有用户填了配方换取次数才会有）
       if (d.id === "Nanhai-909") {
@@ -7402,8 +7468,9 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.87", date: "2026-12-17",
+  { v: "1.10.88", date: "2026-12-17",
     add: [
+      "圣诞2026 测试版（隐藏开关 xmasRef 开启时）接入「填预期池数 → 自动算刷取把数」联动（同物资活动的池数↔副本把数换算）：在无限池卡填预期池数，Xmas26-505「最高掉落待开放」的副本次数会按每池 わるい子くつした×600、结合当前「助战加成2+输入」与刷取途中礼装掉落递增（封顶12）反解出最小把数；反过来填副本次数也会算出可完成的池数（向下取整）。改加成输入、改袜子/礼装掉率、开关测试开关后若已填池数会自动重算把数；Chaldea 导入的无限池池数同样按该公式换算成把数。Xmas26-505 每局AP价值改为按袜子÷600×每箱AP价值折算无限池收益",
       "圣诞2026 测试版（隐藏开关 xmasRef 开启时）新增加成机制，套用南海同款「助战加2+自持输入+礼装掉落递增」模型：活动标题旁出现「助战加成2+__」（默认 4，可填 0~10），总加成＝助战 2＋自持输入＋刷取途中掉落 ★5 礼装「白雪と共に」的累积加成（掉 1 张 +1；自持满 5 张后每 4 张 +1；总加成封顶 12）；「わるい子くつした」每把期望＝17.9964×(3+总加成)/3（助战2+输入4 时 54 个/把，满加成 90 个/把），礼装期望每约 35 把掉 1 张（2.8576%/把，可双击改率，递增随之联动），产出按实际刷取次数分段加权；需刷次数按递增公式反解",
       "圣诞2026（80646）隐藏测试开关：设置里（切到圣诞2026活动页时可见）新增「圣诞2026：移植去年90++掉率（测试）」，默认关闭。开启后把去年圣诞无限池「波赫约拉的圣诞前夜」（80506）90++「妖精のお手伝い 異境のグルメ」（40AP）的掉落临时填进「最高掉落待开放」占位卡：无限池抽取货币映射为每把 わるい子くつした 18.00 个（去年バレエ鑑賞チケット期望 17.9964），★5 活动礼装映射为「白雪と共に」2.86%/把（去年 December 23rd 掉落率 2.8576%）；常规材料（枪魔石/枪秘石/智慧のスカラベ/狂気の残滓/ランサーモニュメント 等）不移植。关闭即还原空占位卡，对其他用户零影响",
       "新增活动「圣诞2026 清丽之夜」（80646，日服 2026-12-17 18:00 ~ 12-31 12:59，war 8414）：无限池卡片（消耗 わるい子くつした×2 抽 1 次，每箱 300 抽）接入每箱奖励：剑/弓/枪/骑/术/杀/狂 辉石×2、魔石×2、秘石×1，核桃×2、线球×2、黑灰×3、小钟×3、残渣×3，睿智的猛火×30、魔力棱镜×60、赤铜果实×3、量子 450 万（11 箱起 453 万）、友情点 10700（11 箱起 10800）；第 1~5 箱各兽之足迹×1、第 6/9 箱传承结晶×1、第 7 箱终局之芙芙×1、第 8 箱原初之芙芙×1、第 10 箱圣杯×1（仅前 10 箱有，第 11 箱起为固定池）",
