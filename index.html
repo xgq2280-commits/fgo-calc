@@ -2029,13 +2029,13 @@ const DUNGEONS_80646 = XMAS26_FREE_DUNGEONS.concat([XMAS26_LOTTERY_DUNGEON]);
 // 混沌之爪 / 封魔灯 / 晓光炉心 / 枯淡勾玉 / 万用立方体
 // 兑换上限 = 当前设置的刷取池数 × 2；兑换所得计入 80646 活动产出（actGain / gainDetail）
 // 蛋糕本数据对象（提前声明，见下方 cakeCardHTML 注释；勿删）
-// 数据源：Atlas JP quest 94165600（Lv.60「アンチクリスマスにも祝福を」），样本 5 把
-// 掉落：狂之辉石 0.6/把（3/5）、黑曜锐刃（小刀）0.2/把（1/5）；另掉活动道具「ゴシックベル」24.4/把（122/5）
+// 数据源：Atlas JP quest 94165600（Lv.60「アンチクリスマスにも祝福を」），样本 57 把（2026-12-22 更新）
+// 掉落：狂之辉石 21/57≈0.3684/把、黑曜锐刃（小刀）35/57≈0.6140/把；另掉活动道具「ゴシックベル」1364/57≈23.9298/把
 // 消耗：ステンドケーキ×5/次；无限池每箱 4 个（1 箱≈0.8 次）
 const XMAS26_CAKE = {
-  name: "蛋糕本", lv: 60, consume: 5, perPool: 4, runs: 5,
-  drops: [["狂之辉石", 0.6], ["小刀", 0.2]],
-  eventDrop: ["ゴシックベル", 24.4]
+  name: "蛋糕本", lv: 60, consume: 5, perPool: 4, runs: 57,
+  drops: [["狂之辉石", 0.368], ["小刀", 0.614]],
+  eventDrop: ["ゴシックベル", 23.93]
 };
 const XMAS26_TICKET = {
   aid: "80646",
@@ -2938,7 +2938,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.94";
+const VERSION = "1.10.95";
 const BARTER_VERSION = "0.7.1";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -7507,6 +7507,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.95", date: "2026-12-22",
+    add: [],
+    opt: [
+      "同步圣诞2026「蛋糕本」最新掉落数据：Atlas 样本从 5 把更新到 57 把，狂之辉石≈0.368/把、黑曜锐刃（小刀）≈0.614/把；通关另掉活动道具「ゴシックベル」≈23.93/把（不进材料规划）"
+    ],
+    fix: []
+  },
   { v: "1.10.94", date: "2026-12-18",
     add: [
       "导入 Chaldea 数据新增读取规划里的主线记录（mainStories）：按勾选的「固定掉落 / 通关奖励」计入活动获取列，已内置从 Chaldea 官方数据汇总的全部主线章节固定掉落与通关奖励（含 407 终章、501 郷愁永巡刻盤 パスト・カルデア）",
@@ -8291,7 +8298,7 @@ function cakeCardHTML(){
     + '<span class="vmbar">' + (drops.length ? '样本 ' + XMAS26_CAKE.runs + ' 把 · 共 <b>' + drops.length + '</b> 种常规掉落' : '掉落待补齐') + '</span></div>'
     + '<span class="vmsub">「ステンドケーキ」×' + XMAS26_CAKE.consume + '/次 · 每箱 ' + XMAS26_CAKE.perPool + ' 个（约 ' + (XMAS26_CAKE.perPool / XMAS26_CAKE.consume) + ' 次/箱） · ' + evNote + '</span>'
     + body
-    + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（Atlas 样本仅 ' + XMAS26_CAKE.runs + ' 把，后续补齐后自动更新）' : '具体掉落数据等开放后再补') + '</span></div>'
+    + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（Atlas 样本 ' + XMAS26_CAKE.runs + ' 把，后续补齐后自动更新）' : '具体掉落数据等开放后再补') + '</span></div>'
     + '</div>';
 }
 var _xsq = null;
