@@ -2038,6 +2038,12 @@ function xsPools(){
   const n = actRunsOf(XMAS26_TICKET.aid, XMAS26_LOTTERY_DUNGEON);
   return Math.max(0, Math.floor(n));
 }
+// 蛋糕本可刷次数：每箱掉 4 个特殊材料，商店兑换占 39 个，每次进入消耗 5 个
+function xmasCakeRuns(){
+  const pools = xsPools();
+  const left = pools * (XMAS26_CAKE.perPool || 4) - 39;
+  return Math.max(0, Math.floor(left / (XMAS26_CAKE.consume || 5)));
+}
 function xsCap(){ return xsPools() * XMAS26_TICKET.perPool; }
 function xsReadRaw(){
   const arr = [0, 0, 0, 0, 0];
@@ -2925,7 +2931,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.97";
+const VERSION = "1.10.98";
 const BARTER_VERSION = "0.7.1";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5799,6 +5805,11 @@ function actGain(aid, key){
     if (m) g += runs * ovRate(m, d);
   });
   if (aid === XMAS26_TICKET.aid) g += xmasTicketGain(key); // 圣诞2026 交换券（每箱 2 张，按池数排的兑换计入本活动产出）
+  if (aid === "80646") {
+    const cr = xmasCakeRuns();
+    const cm = (XMAS26_CAKE.drops || []).find(x => x[0] === key);
+    if (cr > 0 && cm) g += cr * cm[1]; // 蛋糕本：每箱 4 个特殊材料，扣商店 39 个后按 5 个/次刷完
+  }
   return qpRaw(key, g);
 }
 // 各计入活动对某材料的刷取产出明细（tooltip 显示：活动名 + 数字）：
@@ -5826,6 +5837,11 @@ function gainDetail(key){
       if (mm) total += runs * ovRate(mm, d);
     });
     if (a.id === XMAS26_TICKET.aid) total += xmasTicketGain(key); // 圣诞2026 交换券兑换
+    if (a.id === "80646") {
+      const cr = xmasCakeRuns();
+      const cm = (XMAS26_CAKE.drops || []).find(x => x[0] === key);
+      if (cr > 0 && cm) total += cr * cm[1];
+    }
     if (total > 0) out.push({name: a.name, gain: qpRaw(key, total)});
   });
   return out;
@@ -5858,6 +5874,7 @@ function crownGain(cls, key){
 function actCanProduce(aid, key){
   const ds = actDungeons(aid);
   if (!ds) return false;
+  if (aid === "80646" && (XMAS26_CAKE.drops || []).some(x => x[0] === key)) return true;
   return ds.some(d => {
     if (d.lottery) return lotteryGain(1, key, d.pools) > 0; // 无限池：每箱奖励含该材料
     if (d.recipe) return (d.pools || []).some(p => (p.mats || []).some(x => x[0] === key)); // 配方卡：任一小组材料池
@@ -7482,6 +7499,14 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」更新追加一条；本地多次测试迭代合并为发布版一次更新）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.98", date: "2026-12-23",
+    add: [
+      "圣诞2026「蛋糕本」接入材料产出计算：按当前无限池池数计算可刷次数 floor((池数×4−39)/5)（每箱 4 个特殊材料、商店兑换占 39 个、每次消耗 5 个），把每把小刀 0.625、狂之辉石 0.3784 计入活动产出/材料剩余，并在蛋糕本卡片显示当前可刷次数",
+      "全量文件若包含 extraDemand（追加需求映射）则导入时自动写入「追加需求」，无需手动重设；旧文件无该字段时不受影响"
+    ],
+    opt: [],
+    fix: []
+  },
   { v: "1.10.97", date: "2026-12-23",
     add: [],
     opt: [
@@ -8274,6 +8299,7 @@ function xsRender(){
    若声明留在后面，当前活动=80646 时刷新会因 TDZ 抛 ReferenceError 导致整页半渲染） */
 function cakeCardHTML(){
   const drops = XMAS26_CAKE.drops || [];
+  const cr = (typeof xmasCakeRuns === "function") ? xmasCakeRuns() : 0;
   const body = drops.length
     ? '<div class="rc-drops">' + drops.map(([k, n]) => {
         const meta = metaOf(k), info = bMatInfo(k), lack = info.remRaw < 0;
@@ -8290,7 +8316,7 @@ function cakeCardHTML(){
   return '<div class="vmonth rccake">'
     + '<div class="vmhead"><b>' + XMAS26_CAKE.name + '</b><span class="vnytag">Lv.60 特别本</span>'
     + '<span class="vmbar">' + (drops.length ? '样本 ' + XMAS26_CAKE.runs + ' 把 · 共 <b>' + drops.length + '</b> 种常规掉落' : '掉落待补齐') + '</span></div>'
-    + '<span class="vmsub">「ステンドケーキ」×' + XMAS26_CAKE.consume + '/次 · 每箱 ' + XMAS26_CAKE.perPool + ' 个（约 ' + (XMAS26_CAKE.perPool / XMAS26_CAKE.consume) + ' 次/箱） · ' + evNote + '</span>'
+    + '<span class="vmsub">「ステンドケーキ」×' + XMAS26_CAKE.consume + '/次 · 每箱 ' + XMAS26_CAKE.perPool + ' 个（约 ' + (XMAS26_CAKE.perPool / XMAS26_CAKE.consume) + ' 次/箱） · 当前 ' + xsPools() + ' 池可刷 <b>' + cr + '</b> 次（扣除商店兑换 39 个，已计入材料产出） · ' + evNote + '</span>'
     + body
     + '<div class="vfoot"><span>' + (drops.length ? '每把期望掉落（' + (XMAS26_CAKE.source || ('Atlas 样本 ' + XMAS26_CAKE.runs + ' 把')) + '；后续补齐后自动更新）' : '具体掉落数据等开放后再补') + '</span></div>'
     + '</div>';
@@ -9058,6 +9084,16 @@ function applyBundle(){
   const finish = function(){ _bundleData = null; setTimeout(hardReloadPage, 900); };
   const rest = function(){
     try {
+      // 追加需求：全量文件带了 extraDemand 时自动写入（不依赖浏览器之前是否已设置）
+      if (o.extraDemand && typeof o.extraDemand === "object") {
+        const rd = {};
+        Object.keys(o.extraDemand).forEach(function(k){
+          const n = parseInt(o.extraDemand[k], 10) || 0;
+          if (n > 0) rd[k] = n;
+        });
+        REDUND = rd;
+        try { localStorage.setItem(REDUND_KEY, JSON.stringify(rd)); } catch(e) {}
+      }
       const st = getSettings();
       const ap = o.actPlan || {}, vc = o.voucher || {};
       if (ap.runs && typeof ap.runs === "object") {
