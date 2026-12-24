@@ -281,6 +281,16 @@
     border-radius:6px; cursor:pointer; font-size:13px; line-height:1;
   }
   .card-head .runsctrl button:hover{color:var(--gold); border-color:var(--gold);}
+  /* 终章已讨伐柱子：仅标题栏蒙灰 + 「已讨伐」，下方材料掉落/库存保持可操作 */
+  .card-head.defeated-pillar{position:relative;}
+  .card-head .pillar-dead-mask{
+    position:absolute; inset:0; z-index:20;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(106,106,130,.7);
+    color:#f7f5ff; font-size:15px; font-weight:800; letter-spacing:3px;
+    text-shadow:0 1px 3px rgba(0,0,0,.75);
+  }
+  html.light .card-head .pillar-dead-mask{background:rgba(184,184,200,.7); color:#2b2740; text-shadow:none;}
   /* 戴冠战「游戏内已刷」行：抓包导入的真实通关次数，与左侧「刷取次数（计划）」分开记账 */
   .card-head.has-done{flex-wrap:wrap; row-gap:2px;}
   .card-head .donerow{
@@ -2931,7 +2941,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.103";
+const VERSION = "1.10.104";
 const BARTER_VERSION = "0.8";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3586,6 +3596,8 @@ function applySlot(data){
       const rkey = d.recipe ? d.id + "@" + d.pool : d.id;
       const _ar = (getSettings().actRuns || {})[actRunGroup(getSettings().curAct || "final", d.id)] || {};
       runsInput.value = _ar[rkey] != null ? _ar[rkey] : (dun.runs || 0);
+      // 已讨伐柱子：读档后也强制归零，避免旧存档恢复出已失效柱子的刷取计划
+      if (isPillarDefeated(d)) runsInput.value = 0;
       // 回退分支（dun.runs）也同步写回 actRuns，保证 actGain 从 actRuns 读到一致值
       saveActRunsFor(getSettings().curAct || "final", rkey, runsInput.value);
     }
@@ -6030,6 +6042,10 @@ const RAID_LEFT = {
   "Lostbelt-No.7": 17393644,
   "Lostbelt-NO_No": 20000000
 };
+// 终章柱子是否已讨伐完成（剩余归零）
+function isPillarDefeated(d){
+  return !!(d && d.id && Object.prototype.hasOwnProperty.call(RAID_LEFT, d.id) && Number(RAID_LEFT[d.id]) === 0);
+}
 // 千分位显示（19,849,411）
 function fmtThousand(n){
   if (!isFinite(n)) return "0";
@@ -6678,8 +6694,12 @@ function build(){
             }).join("")}</div>`
           : "");
     // 各活动刷取次数按「活动+副本」即时持久化（actRuns），build 时恢复；有记录视为手动设定，避免被自动覆盖
-    const _ar = (getSettings().actRuns || {})[actRunGroup(getSettings().curAct || "final", d.id)] || {};
-    const _initRuns = d.recipe ? (_ar[d.id + "@" + d.pool] != null ? _ar[d.id + "@" + d.pool] : 0) : _ar[d.id];
+    const _actAid = getSettings().curAct || "final";
+    const _ar = (getSettings().actRuns || {})[actRunGroup(_actAid, d.id)] || {};
+    let _initRuns = d.recipe ? (_ar[d.id + "@" + d.pool] != null ? _ar[d.id + "@" + d.pool] : 0) : _ar[d.id];
+    // 终章柱子剩余归零 → 对应副本刷取次数强制归零并落盘（避免刷新/切页后恢复旧计划）
+    const _deadPillar = isPillarDefeated(d);
+    if (_deadPillar) { _initRuns = 0; saveActRunsFor(_actAid, d.id, 0); }
     if (_initRuns != null) d._manualRuns = true;
     // Extra 变种副本：标题显示当前变种名（火Ⅶ/地Ⅶ、風Ⅶ/水Ⅶ）
     const dispN = (d.variants && d.variants.length > 1) ? d.name + " " + d.variants[d.variant].name : d.name;
@@ -6706,6 +6726,10 @@ function build(){
           : `<div class="runsctrl">刷取次数 <input type="number" class="runsInput" min="0" step="1" value="${_initRuns != null ? _initRuns : 0}"> <button class="runsAuto" title="清零：将刷取次数复位为 0 次">↺</button>` +
           `<span class="apleq cardApples" title="按当前御主等级AP上限折算，该柱刷取次数需消耗的金苹果数（40AP/局）">≈ <b>0</b> 金苹果</span></div>`);
     card.appendChild(head);
+    if (_deadPillar) {
+      head.classList.add("defeated-pillar");
+      head.insertAdjacentHTML("beforeend", '<div class="pillar-dead-mask" title="该柱子已讨伐完成，刷取次数已归零">已讨伐</div>');
+    }
     // 戴冠战：卡片头部再挂一行「游戏内已刷」（抓包导入的真实通关次数 + 手动 ＋1）
     if (crownQuestIdOf(d, d.variant || 0)) { head.classList.add("has-done"); head.insertAdjacentHTML("beforeend", doneRowHtml(d)); }
 
@@ -6896,6 +6920,7 @@ function build(){
       });
     };
     runsInput.addEventListener("input", () => {
+      if (isPillarDefeated(d)) { runsInput.value = 0; saveActRuns(); recompute(); return; }
       d._manualRuns = true;
       // 戴冠战：从「没填计划」开始填 → 以当前已刷为起点（之前刷的算规划外，不占这份计划）
       if (crownQuestIdOf(d, d.variant || 0) && crownPlanOf(d) === 0 && (parseInt(runsInput.value, 10) || 0) > 0) {
@@ -6928,6 +6953,7 @@ function build(){
     });
     card.querySelectorAll("tbody .need").forEach(needEl => {
       needEl.addEventListener("click", () => {
+        if (isPillarDefeated(d)) return; // 已讨伐柱子不可再填刷取次数
         const runs = parseInt(needEl.dataset.runs) || 0;
         if (runs <= 0) return; // 富余/— 不填入
         // 戴冠战：需刷是「还要刷多少」，要换算回计划（计划 = 还差 + 已刷进度），否则会被起点再扣一次
@@ -7504,6 +7530,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.104", date: "2026-12-24",
+    add: [
+      "终章柱子讨伐完成标识：柱子剩余数量归零后，对应副本刷取次数自动归零并持久化；副本卡片仅顶部标题栏覆盖与柱子板块一致的灰色遮罩和「已讨伐」文本，下方材料掉落/库存表格保持可操作，同时阻止通过需刷填入重新写入已讨伐柱子的次数"
+    ],
+    opt: [],
+    fix: []
+  },
   { v: "1.10.98", date: "2026-12-23",
     add: [
       "圣诞2026「蛋糕本」接入材料产出计算：按当前无限池池数计算可刷次数 floor((池数×4−39)/5)（每箱 4 个特殊材料、商店兑换占 39 个、每次消耗 5 个），把每把小刀 0.625、狂之辉石 0.3784 计入活动产出/材料剩余，并在蛋糕本卡片显示当前可刷次数",
