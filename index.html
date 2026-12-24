@@ -2941,7 +2941,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.107";
+const VERSION = "1.10.108";
 const BARTER_VERSION = "0.8";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -4493,8 +4493,8 @@ function calcPlanNeeds(planSvts, curSvts, planCb, curCb){
     const costs = (window.SVT_COSTS || {})[ck];
     if (!costs) return;
     const cur = (curSvts && curSvts[ck] && curSvts[ck].cur) || {};
-    // 仅计算 favorite 从者（与 Chaldea app 需求口径一致：cur.favorite 收藏的从者才计入，避免过度计数）
-    if (!cur.favorite) return;
+    // 规划目标 favorite 或当前已收藏均计入：尚未持有的福袋/未来从者加入规划后也要算需求
+    if (!tgt.favorite && !cur.favorite) return;
     // 灵基再临：ascension 0-4，消耗键 asc[阶段]
     const curA = cur.ascension || 0, tgtA = tgt.ascension || 0;
     for (let a = curA; a < tgtA; a++) (costs.asc[a] || []).forEach(([iid, n]) => add(iid, n));
@@ -7530,6 +7530,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.108", date: "2026-12-25",
+    add: [
+      "全量文件新增 voucher.xs（圣诞2026交换券已排张数），导入时可随账号、活动、券与置换一起完整恢复圣诞交换券面板"
+    ],
+    opt: [],
+    fix: [
+      "修复未持有但从者计划中已收藏的规划目标（如 No.426/441/377/404/451）素材需求被漏算的问题：现在计划收藏或当前收藏任一为真即计入规划需求"
+    ]
+  },
   { v: "1.10.104", date: "2026-12-24",
     add: [
       "终章柱子讨伐完成标识：柱子剩余数量归零后，对应副本刷取次数自动归零并持久化；副本卡片仅顶部标题栏覆盖与柱子板块一致的灰色遮罩和「已讨伐」文本，下方材料掉落/库存表格保持可操作，同时阻止通过需刷填入重新写入已讨伐柱子的次数"
@@ -9162,6 +9171,11 @@ function applyBundle(){
         let acc = 0;
         ny.forEach(function(n, i){ const room = Math.max(0, NY_TICKET.cap - acc); ny[i] = Math.min(n, room); acc += ny[i]; });
         nyStore(ny);
+      }
+      if (Array.isArray(vc.xs)) {
+        const xs = [0, 0, 0, 0, 0];
+        vc.xs.slice(0, 5).forEach(function(n, i){ xs[i] = Math.max(0, parseInt(n, 10) || 0); });
+        xsWrite(xs);
       }
       try { localStorage.setItem(SET_KEY, JSON.stringify(st)); } catch(e) {}
       if (o.barter && o.barter.log && typeof o.barter.log === "object" && Object.keys(o.barter.log).length) {
