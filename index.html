@@ -1275,7 +1275,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
   </div>
 
   <div class="section raid-section" id="raidSection" style="display:none">
-    <h2>柱子剩余数量 <small>数据按小时更新</small></h2>
+    <h2>柱子剩余数量 <small id="raidUpdatedAt"></small></h2>
     <div class="raid-grid" id="raidGrid"></div>
   </div>
 
@@ -2941,7 +2941,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.114";
+const VERSION = "1.10.115";
 const BARTER_VERSION = "0.8";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -6031,6 +6031,7 @@ function onActToggle(aid){
 }
 // ===== 柱子剩余数量（终章 8 柱；数据手动维护：更新下方 RAID_TOTAL / RAID_LEFT 即可）=====
 const RAID_TOTAL = 20000000; // 每根柱子总量（进度条满格基准）
+const RAID_UPDATED_AT = "2026-12-26 09:35"; // 最近一次同步柱子数据的时间（北京时间），每次同步数据时同步修改
 // 各柱子剩余数量（键 = DUNGEONS 副本 id）；总量相同时百分比 = 剩余 / RAID_TOTAL
 const RAID_LEFT = {
   "Lostbelt-No.1": 0,
@@ -6058,6 +6059,8 @@ function parseThousand(s){
 function buildRaid(){
   const box = document.getElementById("raidGrid");
   if (!box) return;
+  const upd = document.getElementById("raidUpdatedAt");
+  if (upd) upd.textContent = "数据同步时间：" + RAID_UPDATED_AT;
   bindRaidInputs(); // 容器级委托只需绑一次（innerHTML 重绘不影响）
   // No.8 开放条件：前 7 根柱子中任意 4 根剩余归零 → needClear = 还需归零的柱子数
   const cleared = DUNGEONS.filter(d => d.id !== "Lostbelt-NO_No" && Number(RAID_LEFT[d.id]) === 0).length;
@@ -7530,6 +7533,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.115", date: "2026-12-26",
+    add: [],
+    opt: [
+      "终章「柱子剩余数量」标题旁改为显示最近一次数据同步时间（北京时间），便于直接确认当前柱子数据的时间点；后续每次同步数据时同步更新该时间"
+    ],
+    fix: []
+  },
   { v: "1.10.108", date: "2026-12-25",
     add: [
       "全量文件新增 voucher.xs（圣诞2026交换券已排张数），导入时可随账号、活动、券与置换一起完整恢复圣诞交换券面板"
