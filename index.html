@@ -1190,7 +1190,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     <div class="header-left">
       <div class="actsel" id="actSelBox">
         <label>活动</label>
-        <button class="actbtn" onclick="toggleActMenu()" title="选择要规划的活动；开启某活动的「产出计入剩余」，该活动规划的刷取产出会计入其他活动与常规材料的剩余"><span id="actName">终章</span><i class="arr">▾</i></button>
+        <button class="actbtn" onclick="toggleActMenu()" title="选择要规划的活动；开启某活动的「产出计入剩余」，该活动规划的刷取产出会计入其他活动与常规材料的剩余"><span id="actName">冠位戴冠战</span><i class="arr">▾</i></button>
         <div class="actmenu" id="actMenu" style="display:none"></div>
       </div>
       <input type="checkbox" id="autoOverflow" style="display:none">
@@ -1279,7 +1279,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     <div class="raid-grid" id="raidGrid"></div>
   </div>
 
-  <div class="actbanner"><h2 id="curActTitle">终章</h2>
+  <div class="actbanner"><h2 id="curActTitle">冠位戴冠战</h2>
     <span class="crown-pick" id="crownPick" style="display:none">
       <span class="crown-chips" id="crownChips"></span>
     </span>
@@ -1674,7 +1674,7 @@ function costHtml(cost, mult){
 }
 // 配方卡某小组的换取次数（独立持久化：actRuns 键 = 副本id@小组index）
 function recipePoolRuns(d, i){
-  return recipePoolRunsByAid(getSettings().curAct || "final", d, i);
+  return recipePoolRunsByAid(curActivity(), d, i);
 }
 // 指定活动下配方卡某小组的换取次数（actGain/gainDetail/总消耗跨页读 80614 组用，保证任意页面口径一致）
 function recipePoolRunsByAid(aid, d, i){
@@ -1723,7 +1723,7 @@ function switchRecipePool(dunId, i){
     const dd = c._d;
     if (dd && dd.id === dunId) {
       const ri = c.querySelector(".runsInput");
-      if (ri) saveActRunsFor(getSettings().curAct || "final", dunId + "@" + d.pool, ri.value);
+      if (ri) saveActRunsFor(curActivity(), dunId + "@" + d.pool, ri.value);
     }
   });
   d.pool = i;
@@ -2110,7 +2110,7 @@ function xmasTicketGain(key){
 // 当前活动展示的副本列表：失落的方舟 → 对舰战；最终物资补给作战(80586) → 冠位研鑽戦Ⅶ + 无限池；冠位戴冠战术阶 → 研鑽戦(去魔芒石)；其余 → 终章 8 柱
 function activeDungeons(){
   const st = getSettings();
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   if (cur === "80559") return ARK_DUNGEONS;
   if (cur === "80586") return DUNGEONS_80586;
   if (cur === "80614") return NANHAI_DUNGEONS.concat(NANHAI_RECIPE_DUNGEONS); // 90++ 副本 + 3 张料理配方卡
@@ -2909,7 +2909,7 @@ function xmasRunsToPools(runs){
 function xmasSyncRunsFromPools(){
   try {
     const st = getSettings();
-    if (st.curAct !== "80646") return false;
+    if (curActivity() !== "80646") return false;
     const pools = xsPools();
     if (!(pools > 0)) return false;
     const runs = xmasPoolsToRuns(pools);
@@ -2941,7 +2941,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.124";
+const VERSION = "1.10.125";
 const BARTER_VERSION = "0.8";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3024,7 +3024,7 @@ const DEFAULT_SETTINGS = {
   hideSpecial: false, hideGems: false, hideRegs: false, hideOther: false,
   curActGain: true, // 当前活动资源计入：开启=当前活动刷取产出无条件计入剩余；关闭=按活动开关判断
   regShowAll: true, regView: "dense", regShortOnly: false,
-  curAct: "final", actEnabled: {},
+  curAct: "coronation", actEnabled: {},
   nanhaiBoost: 4, // 南海活动「助战加成2+__」输入值（默认 4；总加成=2+输入，影响肉/海鲜/菜每把掉落）
   actRuns: {} // 各活动刷取次数即时持久化：{ 活动id: { 副本id: 次数 } }（切换活动不丢失）
   , showOnline: true // 页头「N 人在线」徽章（公共 MQTT 心跳，纯前端，可关）
@@ -3594,12 +3594,12 @@ function applySlot(data){
     if (runsInput) {
       // 刷取次数以 actRuns（即时持久化）优先，无记录时回退到存档槽/自动存档值；配方卡按小组独立键
       const rkey = d.recipe ? d.id + "@" + d.pool : d.id;
-      const _ar = (getSettings().actRuns || {})[actRunGroup(getSettings().curAct || "final", d.id)] || {};
+      const _ar = (getSettings().actRuns || {})[actRunGroup(curActivity(), d.id)] || {};
       runsInput.value = _ar[rkey] != null ? _ar[rkey] : (dun.runs || 0);
       // 已讨伐柱子：读档后也强制归零，避免旧存档恢复出已失效柱子的刷取计划
       if (isPillarDefeated(d)) runsInput.value = 0;
       // 回退分支（dun.runs）也同步写回 actRuns，保证 actGain 从 actRuns 读到一致值
-      saveActRunsFor(getSettings().curAct || "final", rkey, runsInput.value);
+      saveActRunsFor(curActivity(), rkey, runsInput.value);
     }
     resetSort(card, bind);
   });
@@ -3705,16 +3705,15 @@ function loadAutoSave(){
 // ===== 副本材料字段（库存/需求/活动/禁用）按活动分组持久化 =====
 // 解决：AUTO_KEY 单快照只含「当前活动」副本数据，切活动 + autoSave 会覆盖，刷新后其他活动副本材料变 0
 const STOCKS_KEY = "fgo_pillar_stocks_v1";
-// DUNGEONS（Lostbelt 主线 8 副本）分组键：它不属于任何活动（仅 curAct=final 时被 activeDungeons 包含），
-// 切到方舟/南海/80586 等活动后 collectData/saveStocks 不再包含它 → 刷新即回静态默认 m[4..6]，
-// 用户 Chaldea 导入/手动修改的 Lostbelt 材料库存（凶骨/黑灰/羽毛等）全部丢失。恒以独立分组持久化。
+// DUNGEONS（Lostbelt 主线 8 副本）分组键：它原属于终章（终章已隐藏，仅保留历史数据与恢复能力），
+// 恒以独立分组持久化，避免切换其他活动时丢失已导入的 Lostbelt 材料库存。
 const LB_STOCKS_KEY = "__lostbelt";
 // 只保存「当前活动」副本 + DUNGEONS 主线副本的材料字段：内存中仅这两处数据可信
 // （其他活动刷新后未恢复=0，全量遍历会把这些 0 覆盖进 stocks，导致其他活动数据丢失）
 function saveStocks(){
   try {
     const stocks = JSON.parse(localStorage.getItem(STOCKS_KEY) || "{}");
-    const cur = getSettings().curAct || "final";
+    const cur = curActivity();
     const ds = actDungeons(cur);
     const actStocks = {};
     if (ds) {
@@ -3745,7 +3744,7 @@ function saveStocks(){
 function loadStocks(){
   try {
     const stocks = JSON.parse(localStorage.getItem(STOCKS_KEY) || "{}");
-    const cur = getSettings().curAct || "final";
+    const cur = curActivity();
     const ds = actDungeons(cur);
     if (ds && stocks[cur]) {
       ds.forEach(d => {
@@ -4122,7 +4121,7 @@ function nanhaiRecipeExtra(storm){
   }));
   const st = getSettings();
   const en = st.actEnabled || {};
-  const incl = !!en["80614"] || (st.curActGain !== false && (st.curAct || "final") === "80614");
+  const incl = !!en["80614"] || (st.curActGain !== false && curActivity() === "80614");
   let ap = 0; const detail = [];
   Object.keys(prod).forEach(k => {
     const meta = curMeta(k, storm);
@@ -4530,14 +4529,15 @@ function calcPlanNeeds(planSvts, curSvts, planCb, curCb){
 }
 // Chaldea 主线记录（war）固定掉落 fixedDrop 与通关奖励 questReward，按 Chaldea NiceWar.calcItems 口径从官方数据汇总（只保留本页材料键）
 const MAIN_STORY_DATA = {"100":{"name":"特異点F","fixedDrop":{"凶骨":12,"狂之金像":1,"黑灰":24,"枪之银棋":5,"杀之银棋":5,"骑之银棋":5,"术之银棋":5,"弓之银棋":5,"剑之银棋":5,"龙之逆鳞":1},"questReward":{"睿智的猛火":39,"凶骨":14,"黑灰":5,"龙之牙":5,"龙之逆鳞":5,"圣杯":1}},"101":{"name":"第一特異点","fixedDrop":{"狂之银棋":5,"杀之银棋":5,"黑灰":6,"骑之银棋":1,"枪之银棋":1,"术之银棋":1,"术之金像":1,"蛇眼":7,"英雄之证":9,"八连双晶":1,"生命体":1,"龙之逆鳞":2,"弓之银棋":1,"剑之银棋":1},"questReward":{"睿智的猛火":50,"英雄之证":7,"龙之牙":17,"睿智的业火":16,"杀之银棋":5,"核桃":8,"蛮神心脏":5,"圣杯":1,"量子":10000000,"龙之逆鳞":3}},"102":{"name":"第二特異点","fixedDrop":{"狂之银棋":4,"八连双晶":2,"剑之金像":8,"枪之银棋":2,"英雄之证":8,"骑之银棋":2,"剑之银棋":1,"枪之金像":2,"狂之金像":1,"蛮神心脏":4,"骑之金像":3,"混沌爪":13,"黑灰":6,"龙之逆鳞":6,"龙之牙":13,"术之银棋":1},"questReward":{"睿智的猛火":35,"英雄之证":10,"睿智的业火":30,"八连双晶":15,"提灯":2,"混沌爪":8,"圣杯":1,"狂之银棋":5,"凶骨":3}},"103":{"name":"第三特異点","fixedDrop":{"骑之银棋":2,"书页":10,"狂之银棋":7,"蛇眼":1,"追忆的贝壳":1,"骑之金像":2,"枪之银棋":2,"核桃":1,"八连双晶":1,"龙之逆鳞":1,"术之银棋":1,"术之金像":2,"狂之金像":1,"枪之金像":1,"黑灰":2,"蛮神心脏":1},"questReward":{"睿智的业火":46,"蛇眼":8,"马蹄铁":5,"骑之银棋":5,"提灯":6,"龙之逆鳞":2,"追忆的贝壳":3,"混沌爪":3,"蛮神心脏":3,"羽毛":5,"圣杯":1}},"104":{"name":"第四特異点","fixedDrop":{"杀之银棋":1,"术之银棋":3,"术之金像":3,"黑灰":17,"弓之金像":2,"枪之金像":2,"提灯":10,"骑之银棋":1,"核桃":1,"咒兽胆石":1,"龙之逆鳞":1,"剑之金像":3,"杀之金像":2,"英雄之证":4,"狂之金像":2},"questReward":{"睿智的业火":53,"无间齿轮":12,"生命体":14,"枪之银棋":5,"书页":14,"圣杯":1}},"105":{"name":"第五特異点","fixedDrop":{"骑之金像":2,"枪之金像":11,"术之金像":2,"黑兽脂":1,"英雄之证":8,"混沌爪":1,"树根":2,"提灯":3,"剑之金像":1,"血泪":1,"狂之金像":7,"黑灰":5,"凶骨":4,"核桃":3,"弓之金像":3,"八连双晶":3,"马角":1},"questReward":{"睿智的业火":62,"英雄之证":4,"无间齿轮":6,"马角":10,"龙之牙":2,"黑兽脂":9,"术之银棋":5,"树根":8,"圣杯":1,"龙之逆鳞":4,"血泪":8}},"106":{"name":"第六特異点","fixedDrop":{"勋章":1,"甲虫像":10,"杀之金像":9,"术之金像":6,"封魔灯":1,"骑之金像":4,"愚者之锁":4,"黑灰":4,"剑之金像":10,"弓之金像":6,"八连双晶":6,"龙之逆鳞":1,"提灯":5,"咒兽胆石":1,"无间齿轮":2,"树根":2,"蛮神心脏":3,"枪之金像":2},"questReward":{"睿智的业火":89,"勋章":24,"封魔灯":12,"甲虫像":11,"圣杯":1,"树根":4,"愚者之锁":16,"血泪":2,"剑之银棋":5,"蛮神心脏":2,"龙之逆鳞":7}},"107":{"name":"第七特異点","fixedDrop":{"核桃":11,"黑兽脂":2,"龙之逆鳞":4,"毒针":22,"愚者之锁":13,"黑灰":122,"凶骨":30,"弓之金像":4,"提灯":6,"枪之金像":5,"甲虫像":2,"骑之金像":3,"术之金像":3,"胎毛":18,"咒兽胆石":3,"蛇眼":10,"树根":2,"杀之金像":1,"狂之金像":1,"量子":5006000,"勋章":3,"羽毛":3,"书页":3},"questReward":{"睿智的业火":65,"毒针":14,"胎毛":12,"咒兽胆石":18,"圣杯":2,"甲虫像":2,"蛇眼":3,"弓之银棋":5,"蛮神心脏":3}},"108":{"name":"終局特異点","fixedDrop":{"黑灰":13,"量子":4900000,"枪之辉石":1,"英雄之证":1,"术之辉石":1,"毒针":1,"杀之辉石":1,"狂之辉石":1,"凶骨":1,"骑之辉石":1,"愚者之锁":1,"弓之辉石":1,"弓之魔石":1,"龙之牙":1,"剑之辉石":1,"剑之魔石":1},"questReward":{"睿智的业火":35,"龙之逆鳞":5,"羽毛":5,"蛮神心脏":5,"树根":5,"甲虫像":5,"咒兽胆石":5,"黑灰":5,"圣杯":2}},"201":{"name":"亜種特異点Ⅰ","fixedDrop":{"髓液":15,"无间齿轮":2,"骑之金像":2,"黑灰":9,"树根":5,"混沌爪":4,"提灯":4,"狂之金像":1,"杀之金像":1,"弓之金像":3},"questReward":{"睿智的业火":48,"髓液":16,"混沌爪":8,"无间齿轮":4,"书页":3,"甲虫像":5,"圣杯":1,"树根":3}},"202":{"name":"亜種特異点Ⅱ","fixedDrop":{"奇奇神酒":3,"狂之银棋":2,"狂之金像":3,"英雄之证":2,"骑之银棋":1,"骑之金像":4,"愚者之锁":3,"术之银棋":1,"杀之银棋":1,"术之金像":2,"杀之金像":1,"羽毛":1,"提灯":1,"蛇眼":1,"无间齿轮":1,"凶骨":1,"树根":1,"马角":1,"封魔灯":1,"黑灰":3},"questReward":{"睿智的业火":42,"混沌爪":1,"羽毛":20,"奇奇神酒":7,"黑兽脂":5,"蛮神心脏":2,"圣杯":1}},"203":{"name":"亜種並行世界","fixedDrop":{"提灯":1,"枯淡勾玉":14,"枪之银棋":1,"枪之金像":1,"核桃":1,"术之银棋":1,"狂之银棋":4,"弓之银棋":1,"弓之金像":1,"黑灰":2,"杀之银棋":3,"黑兽脂":1,"奇奇神酒":2,"杀之金像":3,"八连双晶":1,"骑之金像":1,"狂之金像":1,"剑之金像":2,"蛮神心脏":1},"questReward":{"睿智的业火":43,"枯淡勾玉":18,"提灯":8,"圣杯":1,"奇奇神酒":6,"蛮神心脏":5}},"204":{"name":"亜種特異点Ⅳ","fixedDrop":{"核桃":4,"八连双晶":3,"剑之银棋":1,"枪之银棋":1,"术之银棋":1,"剑之金像":1,"枪之金像":2,"术之金像":2,"宵泣之铁桩":13,"黑灰":4,"提灯":1,"羽毛":4,"胎毛":1,"凶骨":3,"弓之金像":1,"狂之金像":1},"questReward":{"睿智的业火":41,"核桃":3,"宵泣之铁桩":23,"蛮神心脏":3,"圣杯":1,"封魔灯":5}},"300":{"name":"序／2017年 12月26日","fixedDrop":{},"questReward":{}},"301":{"name":"Lostbelt No.1","fixedDrop":{"毒针":7,"冰块":13,"火药":4,"追忆的贝壳":5,"弓之金像":1,"狂之金像":3,"奇奇神酒":3,"核桃":1,"甲虫像":3,"术之金像":2,"咒兽胆石":4,"提灯":4},"questReward":{"睿智的业火":60,"火药":10,"冰块":15,"追忆的贝壳":13,"奇奇神酒":8,"书页":3,"马蹄铁":5,"圣杯":1}},"302":{"name":"Lostbelt No.2","fixedDrop":{"戒指":13,"核桃":1,"极光钢":15,"剑之金像":5,"胎毛":2,"狂之金像":1,"黑灰":1},"questReward":{"睿智的业火":53,"戒指":16,"极光钢":18,"圣杯":1,"蛮神心脏":2,"核桃":11}},"303":{"name":"Lostbelt No.3","fixedDrop":{"奇奇神酒":1,"戒指":1,"骑之银棋":1,"无间齿轮":8,"剑之金像":5,"核心":11,"铃铛":16,"狂之金像":1},"questReward":{"睿智的业火":50,"戒指":3,"马蹄铁":3,"铃铛":17,"血泪":5,"核心":11,"圣杯":1,"核桃":2,"无间齿轮":3}},"304":{"name":"Lostbelt No.4","fixedDrop":{"箭头":19,"马角":1,"弓之金像":10,"术之金像":3,"狂之金像":4,"量子":4000000,"黑兽脂":1,"剑之金像":1,"羽毛":1,"奇奇神酒":1,"愚者之锁":1,"混沌爪":1,"金蛋":12},"questReward":{"睿智的业火":49,"箭头":20,"圣杯":1,"黄金果实":6,"核桃":5,"封魔灯":3,"英雄之证":3,"蛇眼":3,"金蛋":10}},"305":{"name":"Lostbelt No.5","fixedDrop":{"毒针":1,"混沌爪":4,"甲虫像":2,"奇奇神酒":3,"银冠":18,"追忆的贝壳":1,"咒兽胆石":2,"剑之银棋":1,"杀之银棋":1,"无间齿轮":3,"枪之金像":3,"树根":1,"蛇眼":2,"弓之金像":3,"煌星":17,"杀之金像":1,"核心":7},"questReward":{"睿智的业火":74,"煌星":14,"毒针":8,"奇奇神酒":2,"银冠":26,"追忆的贝壳":3,"马蹄铁":7,"九十九镜":3,"蛇眼":2,"宵泣之铁桩":3,"圣杯":1,"黄金果实":4}},"306":{"name":"Lostbelt No.5","fixedDrop":{"樱桃":11,"核心":8,"神脉灵子":13,"剑之金像":7,"奇奇神酒":3,"咒兽胆石":7,"书页":1,"枯淡勾玉":3,"九十九镜":6,"蛮神心脏":2,"煌星":1,"骑之金像":2,"羽毛":3},"questReward":{"睿智的业火":60,"樱桃":18,"神脉灵子":20,"咒兽胆石":3,"英雄之证":3,"无间齿轮":3,"黄金果实":5,"核心":3,"羽毛":5,"圣杯":1}},"307":{"name":"-","fixedDrop":{"剑之金像":2,"九十九镜":5,"黑兽脂":2,"黑灰":3,"无间齿轮":1,"树根":3,"金蛋":3,"术之金像":2,"核心":2,"鬼灯":6,"狂之金像":3,"杀之金像":3,"甲虫像":2,"咒兽胆石":4,"线球":2,"奇奇神酒":3,"提灯":1},"questReward":{"睿智的业火":50,"枯淡勾玉":6,"线球":15,"无间齿轮":5,"鬼灯":14,"生命体":5,"圣杯":1}},"308":{"name":"Lostbelt No.6","fixedDrop":{"小钟":28,"鳞粉":97,"鬼灯":4,"狂之金像":1,"戒指":1,"黑灰":16,"甲虫像":4,"封魔灯":1,"追忆的贝壳":1,"咒兽胆石":6,"九十九镜":2,"树根":2,"八连双晶":4,"冰块":4,"极光钢":11,"煌星":4,"奇奇神酒":1,"提灯":1,"黑兽脂":5},"questReward":{"睿智的业火":94,"小钟":49,"鳞粉":33,"勋章":7,"量子":100000000,"黄金果实":6,"圣杯":2}},"309":{"name":"非霊長生存圏","fixedDrop":{},"questReward":{}},"310":{"name":"-","fixedDrop":{"不忘灰":8,"骑之银棋":2,"剑之银棋":3,"杀之金像":1,"勋章":3,"奇奇神酒":2,"杀之银棋":2,"枪之银棋":2,"术之银棋":2,"狂之银棋":2,"狂之金像":3,"龙之逆鳞":2,"血泪":2,"剑之金像":1,"枪之秘石":2,"咒兽胆石":1,"羽毛":1,"书页":1,"狂之魔石":1,"小剑":2,"枪之金像":1,"九十九镜":1,"甲虫像":2,"金蛋":2},"questReward":{"睿智的业火":58,"不忘灰":18,"英雄之证":5,"小剑":17,"血泪":3,"龙之逆鳞":5,"书页":3,"九十九镜":2,"金蛋":5,"圣杯":3}},"311":{"name":"Lostbelt No.7","fixedDrop":{"小刀":38,"太阳皮":3,"剑之秘石":3,"弓之秘石":2,"枪之秘石":3,"骑之秘石":2,"术之秘石":2,"杀之秘石":2,"狂之秘石":3,"剑之金像":3,"弓之金像":3,"枪之金像":3,"骑之金像":2,"术之金像":2,"杀之金像":3,"狂之金像":2,"箭头":1,"黑灰":6,"凶骨":11,"咒兽胆石":2,"混沌爪":2,"羽毛":4,"银冠":3,"煌星":12,"宵泣之铁桩":4,"血泪":2,"奇奇神酒":3,"甲虫像":2,"提灯":5,"八连双晶":6,"鬼灯":1,"核心":2,"马蹄铁":1,"火药":1,"铃铛":1,"线球":1,"蛮神心脏":9,"不忘灰":2,"量子":100000000},"questReward":{"睿智的业火":81,"小刀":21,"太阳皮":19,"凶骨":5,"宵泣之铁桩":5,"提灯":5,"黄金果实":3,"不忘灰":5,"树根":5,"煌星":10,"神脉灵子":5,"圣杯":1}},"400":{"name":"奏章プロローグ","fixedDrop":{},"questReward":{}},"401":{"name":"-","fixedDrop":{"马角":2,"冰块":11,"煌星":20,"提灯":6,"宵泣之铁桩":2,"量子":10000000,"追忆的贝壳":9,"羽毛":1,"核桃":4,"龙之逆鳞":4,"蛇眼":1,"书页":3,"封魔灯":2,"勋章":2,"鬼灯":1,"残渣":3,"马蹄铁":4,"无间齿轮":1,"龙之牙":1,"八连双晶":7,"蛮神心脏":1,"血泪":7,"火药":4,"樱桃":2,"小刀":4,"戒指":3,"核心":1,"箭头":6,"小钟":2,"鳞粉":1,"透镜":1,"圣水":1,"遗灵箱":2,"凶骨":3,"咒兽胆石":6,"枯淡勾玉":6,"极光钢":6,"月光核":3},"questReward":{"圣杯":4,"睿智的业火":10}},"402":{"name":"奏章Ⅰ","fixedDrop":{"残渣":5,"术之金像":2,"收光体":5,"黑灰":4,"箭头":1,"狂之金像":1,"毒针":4,"骑之金像":2,"蛇眼":5,"剑之金像":3,"八连双晶":1,"树根":1,"核桃":1,"龙之牙":1,"提灯":1,"凶骨":1,"煌星":1,"金蛋":4,"弓之金像":2,"蛮神心脏":3},"questReward":{"睿智的业火":45,"残渣":17,"箭头":2,"收光体":12,"英雄之证":3,"蛇眼":3,"煌星":3,"黄金果实":3,"不忘灰":5,"圣杯":1}},"403":{"name":"奏章Ⅱ","fixedDrop":{"终之花":34,"提灯":2,"甲虫像":3,"黄金釜":17,"鬼灯":1,"马蹄铁":2,"咒兽胆石":5,"髓液":2,"书页":2,"血泪":2,"勋章":1,"黑灰":20,"黑兽脂":1,"生命体":3},"questReward":{"睿智的业火":49,"终之花":19,"核桃":2,"甲虫像":3,"黄金果实":3,"鬼灯":3,"马蹄铁":3,"咒兽胆石":2,"书页":3,"勋章":3,"黄金釜":11,"圣杯":1}},"404":{"name":"奏章Ⅲ","fixedDrop":{"魔方体":46,"剑之金像":7,"弓之金像":6,"枪之金像":4,"骑之金像":2,"术之金像":4,"杀之金像":2,"狂之金像":2,"月光核":30,"羽毛":5,"混沌爪":3,"书页":2,"马蹄铁":2,"蛮神心脏":9,"勋章":5,"核心":4,"神脉灵子":1,"蛇眼":1,"无间齿轮":2,"追忆的贝壳":3,"极光钢":1,"箭头":1,"黄金釜":2,"樱桃":1,"线球":1,"收光体":1,"金蛋":1,"煌星":3,"终之花":2,"树根":1,"太阳皮":1},"questReward":{"黄金果实":3,"睿智的业火":58,"魔方体":25,"月光核":19,"无间齿轮":2,"咒兽胆石":3,"神脉灵子":3,"封魔灯":3,"九十九镜":3,"圣杯":2}},"405":{"name":"奏章Ⅳ","fixedDrop":{"透镜":26,"圣水":27,"狂之金像":2,"咒兽胆石":4,"箭头":2,"黑兽脂":2,"极光钢":2,"九十九镜":1,"鬼灯":1,"混沌爪":1,"马角":1,"凶骨":2,"骑之金像":3,"冰块":2,"龙之牙":1,"樱桃":2,"煌星":2,"戒指":1,"英雄之证":1,"剑之金像":3,"书页":2,"小剑":3,"蛇眼":1,"蛮神心脏":2,"血泪":2,"弓之金像":2,"杀之金像":2,"胎毛":1,"勋章":2,"提灯":1,"火药":1,"枪之金像":2,"羽毛":1,"龙之逆鳞":2,"马蹄铁":1,"核心":1,"银冠":1,"小钟":1,"小刀":1,"术之金像":1,"残渣":1},"questReward":{"睿智的业火":85,"透镜":21,"圣水":40,"箭头":4,"量子":1,"黑兽脂":2,"八连双晶":2,"混沌爪":2,"宵泣之铁桩":4,"英雄之证":2,"小剑":2,"书页":6,"圣杯":1}},"406":{"name":"終章_序","fixedDrop":{},"questReward":{}},"407":{"name":"終章","fixedDrop":{"黑灰":2,"马角":2,"骑之金像":1,"黑兽脂":7,"杀之金像":1,"樱桃":3,"枪之金像":1,"血泪":2,"弓之金像":1,"混沌爪":2,"狂之金像":1,"火药":2,"冰块":2,"极光钢":2,"戒指":2,"铃铛":2,"核心":2,"箭头":2,"金蛋":2,"银冠":1,"煌星":1,"神脉灵子":1,"小钟":2,"鳞粉":2,"太阳皮":2,"小刀":2,"线球":1,"鬼灯":1,"小剑":1,"不忘灰":1},"questReward":{"睿智的业火":68,"龙之逆鳞":3,"传承结晶":1,"圣杯":5,"冰块":5,"极光钢":5,"核心":5,"箭头":5,"煌星":5,"鳞粉":5,"太阳皮":5,"圣水":5}},"500":{"name":"アフタータイムのはじまり","fixedDrop":{},"questReward":{}},"501":{"name":"？？？編","fixedDrop":{"黑灰":2,"创生的真珠":9,"胎毛":1,"线球":6,"黎明琥珀":11,"勋章":3,"枪之金像":1,"英雄之证":3,"术之金像":2,"书页":1},"questReward":{"睿智的业火":28,"创生的真珠":15,"黎明琥珀":13,"圣杯":1}},"503":{"name":"-","fixedDrop":{},"questReward":{}},"11000":{"name":"メインレコード １","fixedDrop":{},"questReward":{}},"12000":{"name":"メインレコード 1.5","fixedDrop":{},"questReward":{}},"13000":{"name":"メインレコード 2","fixedDrop":{},"questReward":{}},"14000":{"name":"-","fixedDrop":{},"questReward":{}},"15000":{"name":"-","fixedDrop":{},"questReward":{}},"16000":{"name":"？？？","fixedDrop":{},"questReward":{}},"40201":{"name":"奏章Ⅰ","fixedDrop":{},"questReward":{}},"40301":{"name":"奏章Ⅱ","fixedDrop":{},"questReward":{}},"40401":{"name":"奏章Ⅲ","fixedDrop":{},"questReward":{}},"40501":{"name":"奏章Ⅳ","fixedDrop":{},"questReward":{}},"40601":{"name":"終章_序","fixedDrop":{},"questReward":{}},"40701":{"name":"終章","fixedDrop":{},"questReward":{}}};
-// 网页已隐藏的活动 ID：即使 Chaldea 里仍误开 enabled，也不再抓取固定/商店奖励
-const HIDDEN_LIMIT_EVENT_IDS = new Set(["80559", "80586"]);
+// 网页已隐藏的活动 ID：即使 Chaldea 里仍误开 enabled，也不再抓取固定/商店奖励与自定义/额外素材
+// 80559 方舟、80586 物资、80593 终章（终章已隐藏；80593 奖励若需要计入仍由 mainStories[407] 单独管理）
+const HIDDEN_LIMIT_EVENT_IDS = new Set(["80559", "80586", "80593"]);
 // 从 Chaldea 规划提取活动获取：
 //  1) 启用活动对应的内置活动数据（EVENT_DATA）全套掉落（固定掉落 + shop 商店 + point 点数 + mission 任务 + questReward 关卡通关，按 Chaldea 事件ID匹配）；网页已隐藏的活动不再抓取
 //  2) 启用活动的 customItems（用户规划的额外获取材料）
 //  3) 素材交换券累计获取（用户按月选择，计入活动获取）
 //  4) 主线记录 mainStories 中勾选的 fixedDrop / questReward（按 Chaldea NiceWar.calcItems 口径，如 407 终章、501 郷愁永巡刻盤）
-//  注：80593 终章活动的 warIds=[407]；Chaldea Event.calcItems 会跳过 war.id<1000，其 407 固定+通关奖励统一由 mainStories[407] 统计，不通过 80593 活动重复计入
+//  注：80593 终章活动已隐藏，其 fixed/商店/自定义/额外奖励一律不抓取；如仍需计入终章主线通关奖励，由 mainStories[407] 单独统计，不与 80593 重复
 //  注：无限池（lotteries）刷取池数不再在此累加材料，导入时直接填入网页无限池刷取次数，由网页刷取次数驱动获取量
 function calcPlanAct(limitEvents, mainStories){
   const act = {};
@@ -4546,8 +4546,7 @@ function calcPlanAct(limitEvents, mainStories){
     if (!v || !v.enabled) return;
     if (HIDDEN_LIMIT_EVENT_IDS.has(String(id))) return;
     const ed = EVENT_DATA[id];
-    // 80593 终章：奖励归 mainStories 407 管，避免与主线记录重复计入
-    if (ed && ed.mats && String(id) !== "80593") {
+    if (ed && ed.mats) {
       Object.entries(ed.mats).forEach(([key, n]) => {
         const iid = CHALDEA_ITEM_ID[key];
         if (iid) add(iid, n);
@@ -4632,12 +4631,13 @@ function onChaldeaFile(ev){
       pendingChaldea.planNo = planNo;
       pendingChaldea.planNeeds = planNeeds;
       pendingChaldea.planAct = planNo >= 0 && plans[planNo] ? calcPlanAct(plans[planNo].limitEvents, plans[planNo].mainStories) : {};
-      // 自定义材料获取（与 Chaldea limitEvents 对应；80593 终章 → final；冠位戴冠战 → coronation:职阶）
+      // 自定义材料获取（与 Chaldea limitEvents 对应；冠位戴冠战 → coronation:职阶）
+      // 网页已隐藏的活动（80559/80586/80593）直接跳过，避免残留自定义/额外素材继续计入
       const le = planNo >= 0 && plans[planNo] ? (plans[planNo].limitEvents || {}) : {};
       const custom = {};
       Object.entries(le).forEach(([eid, v]) => {
-        if (!v) return;
-        let aid = eid === "80593" ? "final" : eid;
+        if (!v || HIDDEN_LIMIT_EVENT_IDS.has(String(eid))) return;
+        let aid = eid;
         if (CORONATION_EVENTS[eid]) aid = "coronation:" + CORONATION_EVENTS[eid];
         const ci = v.customItems || {};
         // 额外素材（extraItems）：{ 月份/分组: { itemId: count } }，各分组累加后与自定义掉落合并为活动获取
@@ -4659,7 +4659,7 @@ function onChaldeaFile(ev){
       // 用户设定的无限池刷取池数（limitEvents 内 lotteries：805861=物资活动、806461=圣诞2026）→ 导入确认后直接填入网页刷取次数
       let chaldeaBoxes = 0, xmasBoxes = 0;
       Object.entries(le).forEach(([eid, v]) => {
-        if (!v || !v.lotteries) return;
+        if (!v || !v.lotteries || HIDDEN_LIMIT_EVENT_IDS.has(String(eid))) return;
         const n1 = v.lotteries["805861"];
         if (n1) chaldeaBoxes = Math.max(chaldeaBoxes, parseInt(n1, 10) || 0);
         const n2 = v.lotteries["806461"];
@@ -4671,8 +4671,8 @@ function onChaldeaFile(ev){
       // 用户自定义掉落/无限池数据存在的活动：同步网页活动开关与 Chaldea 设定一致（enabled）
       const actFlags = {};
       Object.entries(le).forEach(([eid, v]) => {
-        if (!v) return;
-        let aid = eid === "80593" ? "final" : eid;
+        if (!v || HIDDEN_LIMIT_EVENT_IDS.has(String(eid))) return;
+        let aid = eid;
         if (CORONATION_EVENTS[eid]) aid = "coronation";
         const hasCustom = v.customItems && Object.keys(v.customItems).length > 0;
         const hasLottery = v.lotteries && Object.keys(v.lotteries).length > 0;
@@ -5274,20 +5274,24 @@ function sortPillar(card, d, col){
 }
 
 // ===== 活动管理：活动列表 + 产出计入剩余开关 =====
-// 活动列表：仅保留「可无限刷取素材」的活动（冠位戴冠战 / 终章 / 迦勒底南海大决战 80614）
+// 活动列表：仅保留「可无限刷取素材」的活动（冠位戴冠战 / 迦勒底南海大决战 80614 等）
 // 隐藏：失落的方舟 80559（活动已结束，2026-10-11 从列表移除）——ARK_DUNGEONS / activeDungeons / actGain 分支、
 //   卡片主题色、localStorage 历史记录（actRuns["80559"] / stocks 分组）均已保留，复刻时把 {id:"80559",name:"失落的方舟"} 加回本数组即可恢复
 // 隐藏：最终物资补给作战 80586（活动已结束，2026-12-12 从列表移除）。术冠副本不随之消失——它在「冠位戴冠战」里
 //   仍以 CROWN_CAST_DUNGEONS_NO_MANA（去掉魔芒石）常驻，刷取次数走 shared 组；DUNGEONS_80586 / 无限池逻辑一律保留，
 //   复刻时把 {id:"80586",name:"最终物资补给作战"} 加回本数组即可恢复
+// 隐藏：终章 final（终章柱子战已结束，2026-12-29 从列表移除）——DUNGEONS / raidBoard 数据与历史 actRuns["final"]、
+//   stocks["final"] 均保留但不再参与计算；复刻时把 {id:"final",name:"终章"} 加回本数组即可恢复
 const ACTIVITIES = [
   {id: "coronation", name: "冠位戴冠战"},
-  {id: "final", name: "终章"},
   {id: "80614", name: "迦勒底南海大决战"},
   {id: "80637", name: "冠位名代战"},
   {id: "80639", name: "真冬的水着特别篇"},
   {id: "80646", name: "圣诞2026 清丽之夜"}
 ];
+// 已从活动列表隐藏的活动分组（存档里可能仍有历史 actRuns / actEnabled）：不参与导出/导入/统计
+// 注意不包含 "shared"：Crown-Cast-7 的共享刷取次数仍归冠位戴冠战使用
+const HIDDEN_ACTIVITY_GROUPS = new Set(["final", "80559", "80586"]);
 // 冠位戴冠战可选职阶（掉落数据后续接入）
 const EXTRA_ICON = "https://media.fgo.wiki/2/2a/%E9%87%91%E5%8D%A1Extra.png";
 const CORONATION_CLASSES = [
@@ -5307,14 +5311,26 @@ const CORONATION_EVENTS = {
   "80571": "extra1", "80577": "rider", "80581": "assassin",
   "80584": "archer", "80587": "caster"
 };
-// 当前活动：校验必须在活动列表内（如方舟等活动被隐藏后，存档中的旧 id 自动回落到终章并修正存档）
+// 当前活动：校验必须在活动列表内（隐藏活动或旧存档里的 final 自动回落到首个可用活动并修正存档）
 function curActivity(){
   const s = getSettings();
-  const id = s.curAct || "final";
-  if (ACTIVITIES.some(a => a.id === id)) return id;
-  s.curAct = "final";
+  const id = s.curAct;
+  if (ACTIVITIES.some(a => a.id === id)) {
+    // 顺手清掉旧存档里已隐藏活动的开关残留（仅删开关，保留 actRuns/stocks 历史数据）
+    let changed = false;
+    if (s.actEnabled) {
+      HIDDEN_ACTIVITY_GROUPS.forEach(g => {
+        if (Object.prototype.hasOwnProperty.call(s.actEnabled, g)) { delete s.actEnabled[g]; changed = true; }
+      });
+    }
+    if (changed) { try { localStorage.setItem(SET_KEY, JSON.stringify(s)); } catch(e){} }
+    return id;
+  }
+  const fallback = (ACTIVITIES[0] && ACTIVITIES[0].id) || "coronation";
+  s.curAct = fallback;
+  if (s.actEnabled) HIDDEN_ACTIVITY_GROUPS.forEach(g => { delete s.actEnabled[g]; });
   try { localStorage.setItem(SET_KEY, JSON.stringify(s)); } catch(e){}
-  return "final";
+  return fallback;
 }
 function setActivity(id){
   // 切换前先持久化当前活动全部卡片的刷取次数（actRuns，存到旧活动），保证切换后各活动互不丢失
@@ -5421,10 +5437,10 @@ function switchExtraVariant(dunId){
   });
   recompute();
 }
-// 当前活动在 chaldea_custom 中的 key（终章 final；冠位戴冠战 coronation:职阶；其他用事件 id）
+// 当前活动在 chaldea_custom 中的 key（冠位戴冠战 coronation:职阶；其他用活动 id）
 function curAid(){
   const st = getSettings();
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   return cur === "coronation" ? "coronation:" + (st.coronationClass || "saber") : cur;
 }
 // 材料显示名 → data.js 短键（如「虚影之尘」→「黑灰」、「疯狂的残渣」→「残渣」）
@@ -5483,7 +5499,7 @@ function renderCustomDrops(){
   const mats = customDropsFor() || {};
   box.style.display = ""; // 区块始终显示（空态也显示，等待用户添加材料）
   const st = getSettings();
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const t = document.querySelector("#customDrops .cd-title-txt");
   if (t) t.textContent = "用户自定义掉落" +
     (cur === "coronation" ? "（冠位戴冠战·" + (CORONATION_CLASSES.find(c => c.id === (st.coronationClass || "saber")) || {}).name + "）" : "");
@@ -5536,7 +5552,7 @@ function confirmClearCustomDrops(){
 // 打开材料选择弹窗（从所有材料中添加当前活动缺失的材料）
 function openCustomAdd(){
   const st = getSettings();
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const ccName = cur === "coronation" ? (CORONATION_CLASSES.find(c => c.id === (st.coronationClass || "saber")) || {}).name : "";
   const aid = curAid();
   const all = {};
@@ -5797,7 +5813,7 @@ function actIncluded(aid){
   if (!ACTIVITIES.some(a => a.id === aid)) return false;
   const st = getSettings();
   const en = st.actEnabled || {};
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const curIncl = st.curActGain !== false;
   return !!en[aid] || (curIncl && aid === cur);
 }
@@ -5835,7 +5851,7 @@ function actGain(aid, key){
 function gainDetail(key){
   const st = getSettings();
   const en = st.actEnabled || {};
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const curIncl = st.curActGain !== false;
   const out = [];
   ACTIVITIES.forEach(a => {
@@ -5929,7 +5945,7 @@ function leaveSubPage(){
 function openRemJump(key, allowCur){
   const meta = metaOf(key);
   const st = getSettings();
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const cc = st.coronationClass || "saber";
   const sub = inSubPage(); // 子页打开弹窗：当前活动按钮不再是「本页」，允许跳回
   const allow = allowCur || sub;
@@ -6006,7 +6022,7 @@ function scrollToDungeon(key){
 function includedGain(key){
   const st = getSettings();
   const en = st.actEnabled || {};
-  const cur = st.curAct || "final";
+  const cur = curActivity();
   const curIncl = st.curActGain !== false; // 默认开启
   let g = 0;
   ACTIVITIES.forEach(a => { if (en[a.id] || (curIncl && a.id === cur)) g += actGain(a.id, key); });
@@ -6126,7 +6142,7 @@ function bindRaidInputs(){
 }
 function applyActUI(){
   const s = getSettings();
-  const cur = curActivity(); // 校验后的活动 id（隐藏活动自动回落终章）
+  const cur = curActivity(); // 校验后的活动 id（已隐藏活动自动回落到可用活动）
   const en = s.actEnabled || {};
   const name = document.getElementById("actName");
   const title = document.getElementById("curActTitle");
@@ -6697,7 +6713,7 @@ function build(){
             }).join("")}</div>`
           : "");
     // 各活动刷取次数按「活动+副本」即时持久化（actRuns），build 时恢复；有记录视为手动设定，避免被自动覆盖
-    const _actAid = getSettings().curAct || "final";
+    const _actAid = curActivity();
     const _ar = (getSettings().actRuns || {})[actRunGroup(_actAid, d.id)] || {};
     let _initRuns = d.recipe ? (_ar[d.id + "@" + d.pool] != null ? _ar[d.id + "@" + d.pool] : 0) : _ar[d.id];
     // 终章柱子剩余归零 → 对应副本刷取次数强制归零并落盘（避免刷新/切页后恢复旧计划）
@@ -6898,7 +6914,7 @@ function build(){
       try {
         const st = getSettings();
         st.actRuns = st.actRuns || {};
-        const g = actRunGroup(st.curAct || "final", d.id);
+        const g = actRunGroup(curActivity(), d.id);
         st.actRuns[g] = st.actRuns[g] || {};
         // 配方卡：换取次数按小组独立存（键 = 副本id@小组index）
         st.actRuns[g][d.recipe ? d.id + "@" + d.pool : d.id] = Math.max(0, parseInt(runsInput.value) || 0);
@@ -6919,7 +6935,7 @@ function build(){
         if (d.lottery && dd.lotteryLink) ri.value = dd.id === "Xmas26-505" ? xmasPoolsToRuns(v) : Math.ceil(v * 600 / lotteryStoneRate(dd));        // 池数 → 副本把数
         else if (d.lotteryLink && dd.lottery) ri.value = d.id === "Xmas26-505" ? xmasRunsToPools(v) : Math.floor(v * lotteryStoneRate(d) / 600);  // 把数 → 池数
         // 程序赋值不触发 input → 同步写入 actRuns，否则刷新后联动值丢失（actGain 读不到）
-        saveActRunsFor(getSettings().curAct || "final", dd.id, ri.value);
+        saveActRunsFor(curActivity(), dd.id, ri.value);
       });
     };
     runsInput.addEventListener("input", () => {
@@ -6970,7 +6986,7 @@ function build(){
   });
   // 南海：页面重建后若配方已有次数而副本把数还是 0（例如填写次数时还是旧版本、或刷新后），自动补足一次
   // 南海：每次重算都把副本把数抬到配方所需（已填 400 而配方要 500 时会升到 500；填得更大则保留）
-  if ((getSettings().curAct || "final") === "80614") syncNanhaiDungeonRuns();
+  if (curActivity() === "80614") syncNanhaiDungeonRuns();
   recompute();
 }
 
@@ -7009,7 +7025,7 @@ function recompute(skipBarter){
   const cards = document.querySelectorAll("#grid .card");
   const DS = activeDungeons();
   // 南海：每次重算都检查一次（把数不足配方所需就抬上去；已填更大的规划不动）
-  if ((getSettings().curAct || "final") === "80614") syncNanhaiDungeonRuns();
+  if (curActivity() === "80614") syncNanhaiDungeonRuns();
   const lotteryLinkD = DS.find(x => x.lotteryLink); // 绑定无限池的副本（供文案与折算取有效掉率）
   const apCap = apCapByLevel(document.getElementById("userLvl").value);
   let maxRuns = 0;
@@ -7051,7 +7067,7 @@ function recompute(skipBarter){
       const curRunsNow = crownEffRunsOf(d, Math.max(0, parseInt((card.querySelector(".runsInput") || {}).value) || 0));
       let ownGain = 0; // 本副本当前已设刷取次数的产出（无限池按池数累计/配方卡按小组累计）
       if (d.lottery) ownGain = lotteryGain(curRunsNow, m[0], d.pools);
-      else if (d.recipe) ownGain = recipePoolGain(d, d.pool, m[0], st.curAct);
+      else if (d.recipe) ownGain = recipePoolGain(d, d.pool, m[0], curActivity());
       else { const mm = d.mats.find(x => x[0] === m[0]); if (mm) ownGain = curRunsNow * ovRate(mm, d); }
       ownGain = qpRaw(m[0], ownGain); // 与 includedGain 同单位（QP 换算成原始值），否则相减会把本副本产出当负数
       const otherGain = Math.max(0, includedGain(m[0]) - ownGain);
@@ -7398,7 +7414,7 @@ function recompute(skipBarter){
   const ggEl = document.getElementById("grandApples");
   if (ggEl) ggEl.innerHTML = apCap > 0 ? `≈ <b>${grandApplesNum}</b> 金苹果` : `≈ <b>0</b> 金苹果`;
   // 顶部苹果产出只统计当前活动的掉落苹果（副本+无限池+配方），不统计其他启用活动
-  const curActId = getSettings().curAct || "final";
+  const curActId = curActivity();
   const appleGoldEq = appleEqOf(actGain(curActId, "黄金果实") || 0, actGain(curActId, "白银果实") || 0, actGain(curActId, "青铜果实") || 0, actGain(curActId, "赤铜果实") || 0);
   const minApples = Math.max(0, grandApplesNum - appleGoldEq);
   const gnEl = document.getElementById("grandNote");
@@ -7474,10 +7490,10 @@ function copyResult(){
     return `${d.id} ${d.name}：刷取 ${runs} 次，预期消耗苹果 ${apples} 个`;
   });
   const grandApples = cap > 0 ? Math.ceil(grand * PILLAR_AP / cap) : 0;
-  const curActId = getSettings().curAct || "final";
+  const curActId = curActivity();
   const appleGoldEq = appleEqOf(actGain(curActId, "黄金果实") || 0, actGain(curActId, "白银果实") || 0, actGain(curActId, "青铜果实") || 0, actGain(curActId, "赤铜果实") || 0);
   const minApples = Math.max(0, grandApples - appleGoldEq);
-  const curAct = getSettings().curAct || "final";
+  const curAct = curActivity();
   const actName = (ACTIVITIES.find(a => a.id === curAct) || {}).name || curAct;
   const text = (actName + "刷取计划（期望值" + (storm ? "，已排除风暴罐副本" : "，含风暴罐副本") + "）：\n" +
     lines.join("\n") +
@@ -7533,6 +7549,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.125", date: "2026-12-29",
+    add: [],
+    opt: [
+      "隐藏终章活动入口与柱子板块：从活动列表移除「终章」，旧存档停留在终章时自动回落到「冠位戴冠战」；历史副本数据与 actRuns/stocks 保留但不再参与素材计算，活动规划导入/导出/统计同步忽略已隐藏活动"
+    ],
+    fix: [
+      "隐藏活动（80559 方舟 / 80586 物资 / 80593 终章）在 Chaldea 数据导入时统一跳过固定/商店奖励、自定义/额外素材、无限池与活动开关，并清理旧存档中残留的 actEnabled 开关，避免隐藏活动继续影响素材计算或其他活动产出"
+    ]
+  },
   { v: "1.10.115", date: "2026-12-26",
     add: [],
     opt: [
@@ -8334,7 +8359,7 @@ function xsRender(){
   if (!row) return;
   const box = document.getElementById("xsTicketCard"), ck = document.getElementById("xsCakeCard");
   const st = getSettings();
-  if ((st.curAct || "final") !== XMAS26_TICKET.aid) { row.style.display = "none"; if (box) box.innerHTML = ""; if (ck) ck.innerHTML = ""; return; }
+  if (curActivity() !== XMAS26_TICKET.aid) { row.style.display = "none"; if (box) box.innerHTML = ""; if (ck) ck.innerHTML = ""; return; }
   // 池数调小导致已排超上限：把裁剪后的有效值写回，显示与存储保持一致
   const raw = xsReadRaw(), eff = xsUnits();
   if (raw.join(",") !== eff.join(",")) xsWrite(eff);
@@ -8777,6 +8802,7 @@ function actPlanStats(){
   const st = getSettings(), runs = st.actRuns || {};
   let total = 0, items = 0, groups = 0;
   Object.keys(runs).forEach(function(g){
+    if (HIDDEN_ACTIVITY_GROUPS.has(g)) return; // 已隐藏活动的历史刷取次数不计入统计
     let hit = 0;
     Object.keys(runs[g] || {}).forEach(function(d){ const v = parseInt(runs[g][d], 10); if (v > 0) { total += v; items++; hit++; } });
     if (hit) groups++;
@@ -8791,8 +8817,12 @@ function actPlanExport(){
     openModal('<h3 class="fb-h">导出活动规划</h3><p class="fb-tip">当前还没有填写任何刷取次数。先去各个活动里填好，再回来导出。</p><button class="mclose" onclick="closeModal()">关闭</button>');
     return;
   }
+  const runsClean = {};
+  Object.keys(st.actRuns || {}).forEach(function(g){
+    if (!HIDDEN_ACTIVITY_GROUPS.has(g)) runsClean[g] = st.actRuns[g];
+  });
   const data = { app: "fgo-act-plan", ver: 1, exportedAt: (new Date()).toISOString(),
-                 summary: s, runs: st.actRuns || {}, exchange: st.actExchange || [], tickets: importedTickets || null };
+                 summary: s, runs: runsClean, exchange: st.actExchange || [], tickets: importedTickets || null };
   const txt = JSON.stringify(data, null, 2);
   const name = "活动规划方案.json";
   let ok = false;
@@ -8826,6 +8856,7 @@ function actPlanImport(inp){
     if (!o.runs || typeof o.runs !== "object") { openModal('<h3 class="fb-h">导入活动规划</h3><p class="fb-tip">文件里没有刷取次数段（缺少 runs）。</p><button class="mclose" onclick="closeModal()">关闭</button>'); return; }
     const clean = {}; let bad = 0, tot = 0;
     Object.keys(o.runs).forEach(function(g){
+      if (HIDDEN_ACTIVITY_GROUPS.has(g)) return; // 忽略旧方案里已隐藏活动的刷取记录
       const src = o.runs[g];
       if (!src || typeof src !== "object") { bad++; return; }
       Object.keys(src).forEach(function(d){
@@ -9149,6 +9180,7 @@ function applyBundle(){
       if (ap.runs && typeof ap.runs === "object") {
         const clean = {};
         Object.keys(ap.runs).forEach(function(g){
+          if (HIDDEN_ACTIVITY_GROUPS.has(g)) return; // 忽略旧全量包里已隐藏活动的刷取记录
           const src = ap.runs[g];
           if (!src || typeof src !== "object") return;
           Object.keys(src).forEach(function(d){
