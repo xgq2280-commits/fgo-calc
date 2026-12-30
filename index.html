@@ -1922,6 +1922,29 @@ const PUNI_DUNGEONS = [
   { id: "Puni-Boar", name: "青水イノシシの群れ〔ねばねば級〕", cls: "枪", mats: PUNI_BOAR_MATS }
 ];
 
+// ===== 剽灭十字前线 安条克（80608，日服 2026-04-25 ~ 05-16；国服预计 2027-04-25 ~ 05-16）=====
+// 90+++ 无限刷取副本「【狂愚】女神アーテー封伐戦 ΠI」（Atlas quest 94155906 phase 1，40AP，war 9198）
+// 掉率：Atlas JP 实时样本 13,956 把，Σ(num×dropExpected)，保留完整精度；仅计素材/QP/业火/兽足，
+// 活动货币（褪せたマント/古びた鉄兜/朽ちた大剣）与活动礼装未计入（固定商店/任务奖励仍由 EVENT_DATA["80608"] 统计）
+// 数据源：https://api.atlasacademy.io/nice/JP/quest/94155906/1
+const ANTIOCH_90PPP_MATS = [
+  ["量子", 6.441427343078247, 0, false, 0, 0],
+  ["睿智的业火", 4.8415735167669816, 0, false, 0, 0],
+  ["兽之足迹〔Berserker〕", 0.15513040985955862, 0, false, 0, 0],
+  ["金蛋", 0.20263685869876755, 0, false, 0, 0],
+  ["圣水", 0.1824304958440814, 0, false, 0, 0],
+  ["神脉灵子", 0.5424190312410433, 0, false, 0, 0],
+  ["黑灰", 0.6385783892232731, 0, false, 0, 0],
+  ["生命体", 0.49792204069934076, 0, false, 0, 0],
+  ["残渣", 0.7140298079678992, 0, false, 0, 0],
+  ["狂之辉石", 0.5721553453711665, 0, false, 0, 0],
+  ["狂之魔石", 0.560189165950129, 0, false, 0, 0],
+  ["狂之秘石", 0.40534537116652336, 0, false, 0, 0]
+];
+const ANTIOCH_DUNGEONS = [
+  { id: "Antioch-90PPP", name: "【狂愚】女神阿忒封伐战 ΠI（90+++）", cls: "狂", mats: ANTIOCH_90PPP_MATS.map(m => [...m]) }
+];
+
 // ===== 无限池（805861）每箱掉落 =====
 // 池1-10 各不同（特殊槽位不同），池10+ 为固定池。mats: [材料键, 每箱数量, 0, false, 库存, 需求]
 // 数据源：Chaldea events.4.json lotteries[805861].boxes（每 no 变体=池号），每箱数量 = Σ(maxNum×num)
@@ -2113,6 +2136,7 @@ function activeDungeons(){
   const cur = curActivity();
   if (cur === "80559") return ARK_DUNGEONS;
   if (cur === "80586") return DUNGEONS_80586;
+  if (cur === "80608") return ANTIOCH_DUNGEONS; // 剽灭十字前线 安条克（90+++ 无限刷取）
   if (cur === "80614") return NANHAI_DUNGEONS.concat(NANHAI_RECIPE_DUNGEONS); // 90++ 副本 + 3 张料理配方卡
   if (cur === "80637") return NAME_DAI_DUNGEONS; // 冠位名代战（迎击战Ⅶ，掉率待抓）
   if (cur === "80639") return PUNI_DUNGEONS; // 真冬的水着特别篇（6 种敌人 90+++ 周回）
@@ -2941,7 +2965,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.125";
+const VERSION = "1.10.126";
 const BARTER_VERSION = "0.8";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3112,7 +3136,8 @@ const CARD_THEMES = {
   "Lostbelt-No.4": "#E78735", "Lostbelt-No.5": "#F155CA", "Lostbelt-No.6": "#F9C14F",
   "Lostbelt-No.7": "#376BD7", "Lostbelt-NO_No": "#09CF9E",
   "Ark-1000": "#6FB7E8", "Nanhai-909": "#0FA3B1", "Nanhai-Rec1": "#CD7F32", "Nanhai-Rec2": "#9BA0A6", "Nanhai-Rec3": "#D4A017", "Crown-Cast-7": "#D4A017", "Crown-Saber-7": "#D4A017", "Crown-Berserker-7": "#D4A017", "Crown-Archer-7": "#D4A017", "Crown-Lancer-7": "#D4A017", "Crown-Rider-7": "#D4A017", "Crown-Assassin-7": "#D4A017", "Crown-Extra1-7": "#D4A017", "Crown-Extra2-7": "#D4A017", "Lottery-80586": "#8A5FD0", "NameDai-7": "#D4A017", "Lottery-80646": "#8A5FD0",
-  "Puni-Sla": "#2E9E8F", "Puni-Aka": "#2E9E8F", "Puni-Mido": "#2E9E8F", "Puni-Kinme": "#2E9E8F", "Puni-Cho": "#2E9E8F", "Puni-Chimera": "#2E9E8F", "Puni-Boar": "#2E9E8F"
+  "Puni-Sla": "#2E9E8F", "Puni-Aka": "#2E9E8F", "Puni-Mido": "#2E9E8F", "Puni-Kinme": "#2E9E8F", "Puni-Cho": "#2E9E8F", "Puni-Chimera": "#2E9E8F", "Puni-Boar": "#2E9E8F",
+  "Antioch-90PPP": "#B65C3A"
 };
 // hex(#rrggbb) → rgba()，带 alpha
 function hexA(hex, a){
@@ -5284,6 +5309,7 @@ function sortPillar(card, d, col){
 //   stocks["final"] 均保留但不再参与计算；复刻时把 {id:"final",name:"终章"} 加回本数组即可恢复
 const ACTIVITIES = [
   {id: "coronation", name: "冠位戴冠战"},
+  {id: "80608", name: "剽灭十字前线 安条克"},
   {id: "80614", name: "迦勒底南海大决战"},
   {id: "80637", name: "冠位名代战"},
   {id: "80639", name: "真冬的水着特别篇"},
@@ -5791,6 +5817,7 @@ function actDungeons(aid){
   if (aid === "final") return DUNGEONS;
   if (aid === "80559") return ARK_DUNGEONS;
   if (aid === "80586") return DUNGEONS_80586; // 副本 + 无限池
+  if (aid === "80608") return ANTIOCH_DUNGEONS; // 剽灭十字前线 安条克（90+++ 无限刷取）
   if (aid === "80614") return NANHAI_DUNGEONS.concat(NANHAI_RECIPE_DUNGEONS); // 90++ 副本 + 3 张料理配方卡
   if (aid === "80637") return NAME_DAI_DUNGEONS;
   if (aid === "80639") return PUNI_DUNGEONS;
@@ -6152,7 +6179,7 @@ function applyActUI(){
   if (title) title.textContent = act ? act.name : cur;
   // 副标题：80586=无限池活动（重点产出在无限池）；80614=材料无限制兑换（南海大决战新活动形式）；其余显示柱子战规划
   const sub = document.getElementById("actSubtitle");
-  if (sub) sub.textContent = cur === "80586" ? "无限池刷取规划" : (cur === "80614" ? "材料无限制兑换" : (cur === "80637" ? "冠位名代战刷取规划" : (cur === "80639" ? "活动周回刷取规划" : (cur === "80646" ? "无限池刷取规划" : "柱子战刷取规划"))));
+  if (sub) sub.textContent = cur === "80586" ? "无限池刷取规划" : (cur === "80608" ? "90+++ 无限刷取" : (cur === "80614" ? "材料无限制兑换" : (cur === "80637" ? "冠位名代战刷取规划" : (cur === "80639" ? "活动周回刷取规划" : (cur === "80646" ? "无限池刷取规划" : "柱子战刷取规划")))));
   // 柱子剩余数量板块：仅终章显示（8 根柱子手动填写剩余/总量）
   const raidSec = document.getElementById("raidSection");
   if (raidSec) {
@@ -7549,6 +7576,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.126", date: "2026-12-30",
+    add: [
+      "新增「剽灭十字前线 安条克」活动入口（2027 国服，Atlas 80608），加入可无限刷取的 Lv.90+++ 副本「【狂愚】女神阿忒封伐战 ΠI」：支持填写周回次数并按期望掉率计算量子、睿智的业火、兽之足迹〔Berserker〕、真理之卵、天命圣水、神脉灵子、虚影之尘、人工生命体幼体、疯狂的残渣与狂阶辉石/魔石/秘石产出；活动货币与活动礼装未计入（与其余活动口径一致）"
+    ],
+    opt: [],
+    fix: []
+  },
   { v: "1.10.125", date: "2026-12-29",
     add: [],
     opt: [
