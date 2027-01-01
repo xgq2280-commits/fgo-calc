@@ -765,6 +765,27 @@
     margin-left:auto; align-self:center; white-space:nowrap;
   }
   .actbanner button.re-enable:hover{background:rgba(232,182,76,.15);}
+  /* 白纸地球副本：标题栏「查询材料」按钮 + 掉落材料查询弹窗 */
+  .actbanner button.white-qbtn{
+    background:transparent; border:1px solid var(--gold); color:var(--gold);
+    border-radius:8px; padding:6px 14px; font-size:13px; cursor:pointer; transition:.15s;
+    margin-left:auto; align-self:center; white-space:nowrap;
+  }
+  .actbanner button.white-qbtn:hover{background:rgba(232,182,76,.15);}
+  .actbanner button.white-qbtn + button.re-enable{margin-left:8px;}
+  .white-pick{flex:1; min-width:0;}
+  .white-pick .crown-chips{gap:5px;}
+  .white-pick .crown-chip{font-size:11px; padding:3px 9px;}
+  .white-mat-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; max-height:58vh; overflow:auto; padding:2px;}
+  .white-mat-item{display:flex; align-items:center; gap:10px; padding:7px 10px; border:1px solid var(--line); border-radius:10px; background:var(--panel2); color:var(--text); cursor:pointer; text-align:left; transition:.15s; min-width:0;}
+  .white-mat-item:hover{border-color:var(--gold); background:rgba(232,182,76,.12);}
+  .white-mat-item img{width:38px; height:38px; object-fit:contain; flex:none;}
+  .white-mat-item .wm-ph{width:38px; height:38px; border-radius:8px; background:var(--panel); color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:15px; flex:none;}
+  .white-mat-item .wm-txt{display:flex; flex-direction:column; min-width:0; gap:2px;}
+  .white-mat-item .wm-txt b{font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .white-mat-item .wm-txt small{font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  @media (max-width:640px){.white-mat-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  #grid .card.white-jump{outline:2px solid var(--gold); outline-offset:2px;}
   /* 南海活动：助战加成输入（加成后每堆+1 个，用于计算三种货币实际每把掉落） */
   .nanhai-boost{display:inline-flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); letter-spacing:0;}
   .nanhai-boost input{
@@ -1291,6 +1312,7 @@ html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,
     <span class="nanhai-boost" id="xmasBoost" style="display:none" title="当前加成数：2+4，将按照这个加成数来刷取副本，若加成未满12，则自动根据礼装掉率来增加加成。">
       助战加成2+<input type="number" id="xmasBoostIn" min="0" max="10" step="1" value="4">
     </span>
+    <button class="white-qbtn" id="whiteQueryBtn" style="display:none" onclick="openWhiteMatQuery()" title="查看所有白纸本副本掉落的材料，点击材料直接跳到对应副本">查询材料 ▾</button>
     <button class="re-enable" onclick="reEnable()" title="解除当前所有材料的禁用效果">解除禁用</button></div>
 
   <div class="grid" id="grid"></div>
@@ -1746,25 +1768,25 @@ const WHITE_QUEST_IDS = {
 };
 function whiteMats(list){ return list.map(m => [m[0], m[1], 0, false, 0, 0]); }
 const WHITE_NODES = [
-  { id: "White-93040101", qid: "93040101", tag: "冻土", name: "冻土的试炼", mats: whiteMats([["冰块",1.268],["火药",0.428]]) },
-  { id: "White-93040102", qid: "93040102", tag: "恶梦", name: "恶梦的南瓜", mats: whiteMats([["术之银棋",2.412]]) },
-  { id: "White-93040103", qid: "93040103", tag: "常夏休假", name: "常夏的休假", mats: whiteMats([["追忆的贝壳",1.282],["羽毛",0.242]]) },
-  { id: "White-93040104", qid: "93040104", tag: "荒野", name: "荒野的欢乐", mats: whiteMats([["量子",3.363]]) },
-  { id: "White-93040105", qid: "93040105", tag: "大堡礁", name: "大堡礁之卵", mats: whiteMats([["骑之辉石",1.611],["术之辉石",0.623],["杀之辉石",0.660],["狂之辉石",0.649]]) },
-  { id: "White-94095301", qid: "94095301", tag: "常夏展销", name: "常夏展销会场", mats: whiteMats([["书页",1.281],["英雄之证",0.434]]) },
-  { id: "White-94086601", qid: "94086601", tag: "残留", name: "残留的神话", mats: whiteMats([["极光钢",1.257],["戒指",0.274]]) },
-  { id: "White-94086602", qid: "94086602", tag: "海盗", name: "高贵的海盗", mats: whiteMats([["骑之银棋",2.397]]) },
-  { id: "White-94089601", qid: "94089601", tag: "举世", name: "举世之飞将军", mats: whiteMats([["核心",0.217],["铃铛",1.276]]) },
-  { id: "White-94089602", qid: "94089602", tag: "复苏", name: "复苏的远古浪漫", mats: whiteMats([["剑之辉石",0.826],["弓之辉石",0.841],["枪之辉石",1.830]]) },
-  { id: "White-94090702", qid: "94090702", tag: "王花", name: "于荒野萌芽的王之花", mats: whiteMats([["核桃",1.433]]) },
-  { id: "White-94090701", qid: "94090701", tag: "神秘", name: "神秘主义者与魂之故乡", mats: whiteMats([["封魔灯",1.000],["箭头",0.269],["愚者之锁",0.431]]) },
-  { id: "White-94093201", qid: "94093201", tag: "光之丝线", name: "光之丝线引导的迷宫", mats: whiteMats([["煌星",0.135],["银冠",1.294]]) },
-  { id: "White-94093202", qid: "94093202", tag: "久远", name: "久远的微笑", mats: whiteMats([["樱桃",2.314]]) },
-  { id: "White-94095302", qid: "94095302", tag: "女神像", name: "寻求女神像", mats: whiteMats([["狂之银棋",2.384]]) },
-  { id: "White-94100501", qid: "94100501", tag: "蛇龙", name: "蛇龙的恶作剧", mats: whiteMats([["龙之逆鳞",1.125],["蛇眼",1.087]]) },
-  { id: "White-94100502", qid: "94100502", tag: "黄金都市", name: "复活的黄金都市", mats: whiteMats([["弓之银棋",2.414]]) },
-  { id: "White-94137201", qid: "94137201", tag: "赏金", name: "赏金猎人数光年", mats: whiteMats([["魔方体",1.265],["无间齿轮",0.277]]) },
-  { id: "White-94137202", qid: "94137202", tag: "月光", name: "月光矿区", mats: whiteMats([["月光核",1.130],["八连双晶",0.275]]) }
+  { id: "White-93040101", qid: "93040101", name: "冻土的试炼", mats: whiteMats([["冰块",1.268],["火药",0.428]]) },
+  { id: "White-93040102", qid: "93040102", name: "恶梦的南瓜", mats: whiteMats([["术之银棋",2.412]]) },
+  { id: "White-93040103", qid: "93040103", name: "常夏的休假", mats: whiteMats([["追忆的贝壳",1.282],["羽毛",0.242]]) },
+  { id: "White-93040104", qid: "93040104", name: "荒野的欢乐", mats: whiteMats([["量子",3.363]]) },
+  { id: "White-93040105", qid: "93040105", name: "大堡礁之卵", mats: whiteMats([["骑之辉石",1.611],["术之辉石",0.623],["杀之辉石",0.660],["狂之辉石",0.649]]) },
+  { id: "White-94095301", qid: "94095301", name: "常夏展销会场", mats: whiteMats([["书页",1.281],["英雄之证",0.434]]) },
+  { id: "White-94086601", qid: "94086601", name: "残留的神话", mats: whiteMats([["极光钢",1.257],["戒指",0.274]]) },
+  { id: "White-94086602", qid: "94086602", name: "高贵的海盗", mats: whiteMats([["骑之银棋",2.397]]) },
+  { id: "White-94089601", qid: "94089601", name: "举世之飞将军", mats: whiteMats([["核心",0.217],["铃铛",1.276]]) },
+  { id: "White-94089602", qid: "94089602", name: "复苏的远古浪漫", mats: whiteMats([["剑之辉石",0.826],["弓之辉石",0.841],["枪之辉石",1.830]]) },
+  { id: "White-94090702", qid: "94090702", name: "于荒野萌芽的王之花", mats: whiteMats([["核桃",1.433]]) },
+  { id: "White-94090701", qid: "94090701", name: "神秘主义者与魂之故乡", mats: whiteMats([["封魔灯",1.000],["箭头",0.269],["愚者之锁",0.431]]) },
+  { id: "White-94093201", qid: "94093201", name: "光之丝线引导的迷宫", mats: whiteMats([["煌星",0.135],["银冠",1.294]]) },
+  { id: "White-94093202", qid: "94093202", name: "久远的微笑", mats: whiteMats([["樱桃",2.314]]) },
+  { id: "White-94095302", qid: "94095302", name: "寻求女神像", mats: whiteMats([["狂之银棋",2.384]]) },
+  { id: "White-94100501", qid: "94100501", name: "蛇龙的恶作剧", mats: whiteMats([["龙之逆鳞",1.125],["蛇眼",1.087]]) },
+  { id: "White-94100502", qid: "94100502", name: "复活的黄金都市", mats: whiteMats([["弓之银棋",2.414]]) },
+  { id: "White-94137201", qid: "94137201", name: "赏金猎人数光年", mats: whiteMats([["魔方体",1.265],["无间齿轮",0.277]]) },
+  { id: "White-94137202", qid: "94137202", name: "月光矿区", mats: whiteMats([["月光核",1.130],["八连双晶",0.275]]) }
 ];
 function whiteNodeOf(id){ return WHITE_NODES.find(d => d.id === id) || WHITE_NODES[0]; }
 function pickWhiteNode(id){
@@ -1775,6 +1797,49 @@ function pickWhiteNode(id){
   applyActUI();
   rebuildGrid();
   recompute();
+}
+// 白纸本全部掉落材料（35 种，去重后按网页材料顺序排），每项带对应副本节点
+function whiteDropMaterials(){
+  const seen = {}, out = [];
+  WHITE_NODES.forEach(d => {
+    (d.mats || []).forEach(m => {
+      if (seen[m[0]]) return;
+      seen[m[0]] = 1;
+      out.push({ key: m[0], rate: m[1], node: d });
+    });
+  });
+  out.sort((a, b) => (matOrd(a.key) - matOrd(b.key)) || dispName(a.key).localeCompare(dispName(b.key), "zh"));
+  return out;
+}
+function openWhiteMatQuery(){
+  const list = whiteDropMaterials();
+  const items = list.map(x => {
+    const meta = metaOf(x.key);
+    const icon = meta.img
+      ? `<img src="${meta.img}" alt="" onerror="this.remove()">`
+      : `<span class="wm-ph">${(dispName(x.key) || x.key).slice(0, 1)}</span>`;
+    return `<button class="white-mat-item" onclick="whiteJumpToMat(&quot;${x.key}&quot;)" title="${dispName(x.key)} · 掉落副本：${x.node.name}">` +
+      icon +
+      `<span class="wm-txt"><b>${dispName(x.key)}</b><small>${x.node.name}</small></span></button>`;
+  }).join("");
+  openModal('<h3 class="fb-h">白纸地球副本 · 掉落材料查询</h3>' +
+    '<p class="fb-tip" style="margin:-4px 0 10px;text-align:center">共 <b>' + list.length + '</b> 种材料 · 点击材料直接跳到对应副本</p>' +
+    '<div class="white-mat-grid">' + items + '</div>' +
+    '<div class="modal-btns"><button class="mclose" onclick="closeModal()">关闭</button></div>', "wide");
+}
+function whiteJumpToMat(key){
+  const hit = whiteDropMaterials().find(x => x.key === key);
+  if (!hit) return;
+  closeModal();
+  if (curActivity() !== "white") setActivity("white");
+  pickWhiteNode(hit.node.id);
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const card = document.querySelector("#grid .card");
+    if (!card) return;
+    card.scrollIntoView({behavior: "smooth", block: "start"});
+    card.classList.add("white-jump");
+    setTimeout(() => card.classList.remove("white-jump"), 1800);
+  }));
 }
 
 // 冠位研鑽戦〔Caster〕Ⅶ（Atlas quest 94151207，推荐Lv 100★★★，40AP）：最终物资补给作战(80586) 的玩家实际刷取副本
@@ -3059,7 +3124,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.129";
+const VERSION = "1.10.130";
 const BARTER_VERSION = "0.9";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -6368,10 +6433,13 @@ function applyActUI(){
       });
     }
   }
-  // 标题后的副本标签：冠位戴冠战=职阶；白纸地球副本=19 个节点
+  // 标题后的副本标签：冠位戴冠战=职阶；白纸地球副本=19 个节点（全名）
   const pick = document.getElementById("crownPick");
+  const wqb = document.getElementById("whiteQueryBtn");
+  if (wqb) wqb.style.display = cur === "white" ? "" : "none";
   if (pick) {
     const chips = document.getElementById("crownChips");
+    pick.classList.toggle("white-pick", cur === "white");
     if (cur === "coronation") {
       const cc = s.coronationClass || CORONATION_CLASSES[0].id;
       pick.style.display = "";
@@ -6386,7 +6454,7 @@ function applyActUI(){
       pick.style.display = "";
       if (chips) {
         chips.innerHTML = WHITE_NODES.map(d =>
-          `<span class="crown-chip noicon ${d.id === wid ? "current" : ""}" title="${d.name}（任务 ${d.qid}）" onclick="pickWhiteNode('${d.id}')">${d.tag}</span>`
+          `<span class="crown-chip ${d.id === wid ? "current" : ""}" title="${d.name}（任务 ${d.qid}）" onclick="pickWhiteNode('${d.id}')">${d.name}</span>`
         ).join("");
       }
     } else {
@@ -7709,6 +7777,15 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.130", date: "2027-01-01",
+    add: [
+      "白纸地球副本新增「查询材料」按钮：弹出全部 35 种白纸本掉落材料（材料图标 + 名称 + 对应副本），点击任意材料自动切换到对应副本并高亮定位"
+    ],
+    opt: [
+      "白纸地球副本标题后的 19 个副本标签由简写改为全名（如「月光」→「月光矿区」、「光之丝线」→「光之丝线引导的迷宫」），标签鼠标悬停可看任务编号"
+    ],
+    fix: []
+  },
   { v: "1.10.129", date: "2027-01-01",
     add: [
       "新增「白纸地球副本」活动（排在冠位戴冠战之上）：标题后 19 个节点标签切换（冻土 / 恶梦 / 常夏休假 / 荒野 / 大堡礁 / 常夏展销 / 残留 / 海盗 / 举世 / 复苏 / 王花 / 神秘 / 光之丝线 / 久远 / 女神像 / 蛇龙 / 黄金都市 / 赏金 / 月光），卡片含每把期望掉落、刷取次数与「已刷」行",
