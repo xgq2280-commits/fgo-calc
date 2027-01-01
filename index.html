@@ -1101,7 +1101,7 @@ html.light .bfchip.on{background:rgba(180,83,9,.12);}
 #voucherSection .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(350px,1fr));gap:12px}
 #voucherSection .vmonth{border:1px solid rgba(128,128,128,.3);border-radius:10px;padding:10px 12px 8px;background:rgba(128,128,128,.05)}
 #voucherSection .vmonth.cur{border-color:#c9a227;box-shadow:inset 0 0 0 1px rgba(201,162,39,.35)}
-/* 2027 新年兑换券：跨年特别券，淡红底区分 */
+/* 新年兑换券：跨年特别券，淡红底区分（每年 1 月各一张） */
 #voucherSection .vmonth.ny{border-color:rgba(226,106,116,.62);background:color-mix(in srgb,#e2687a 12%,var(--panel2))}
 #voucherSection .vmonth.ny .vnytag{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#ffc7cd;background:rgba(226,106,116,.26);border:1px solid rgba(226,106,116,.6);vertical-align:2px}
 html.light #voucherSection .vmonth.ny .vnytag{color:#a32332;background:rgba(226,106,116,.16)}
@@ -2965,7 +2965,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.127";
+const VERSION = "1.10.128";
 const BARTER_VERSION = "0.9";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -3888,49 +3888,71 @@ const EXCHANGE_VOUCHER = {
   "2027-10": ["蛇眼","太阳皮","勋章","龙之牙","凶骨"],
   "2027-11": ["羽毛","银冠","极光钢","残渣","愚者之锁"]
 };
-// ===== 2027 新年兑换券（跨年特别券）=====
-// 日服 2026 お正月（任务 2026-01-01～01-03，活动至 01-14）：券 15 张（每天 3+1+1），
-// 池 = 蛮神の心臓 / 戦馬の幼角 / 原初の産毛 / 黄金釜 / 月光核，1 张换 1 个、每种上限 15 次，
-// 使用期限 2026-01-31 23:59。国服晚一年 → 本页记作「2027 新年兑换券」，落在国服 2027-01。
+// ===== 新年兑换券（跨年特别券，可有多张）=====
+// 每张券落在对应的国服 1 月，卡片排在当月月卡之前；各券单独存储、单独上限，合计计入素材产出。
+// 2027：日服 2026 お正月（任务 2026-01-01～01-03，活动至 01-14）：券 15 张（每天 3+1+1），
+//       池 = 蛮神の心臓 / 戦馬の幼角 / 原初の産毛 / 黄金釜 / 月光核，1 张换 1 个、每种上限 15 次，
+//       使用期限 2026-01-31 23:59。国服晚一年 → 本页记作「2027 新年兑换券」，落在国服 2027-01。
+// 2028：日服 2027 お正月（任务 2027-01-01～01-03）：券 15 张（每天 3+1+1），
+//       池 = 血の涙石 / 黒獣脂 / 原初の産毛 / 呪獣胆石 / 天命の聖水，1 张换 1 个、每种上限 15 次，
+//       使用期限 2027-01-31 23:59。国服晚一年 → 本页记作「2028 新年兑换券」，落在国服 2028-01。
 // 旧数据键 fgo_ny2026_v1 是早期照国服 2026 公告抄的错池（奇奇神酒/九十九镜/金蛋/煌星/鬼灯），这里换键不读它。
-const NY_TICKET = {
-  name: "2027 新年兑换券",
-  pool: ["蛮神心脏", "马角", "胎毛", "黄金釜", "月光核"],
-  cap: 15,
-  store: "fgo_ny2027_v1"
-};
-let nyUnitsCache = null;
-function nyUnits(){
-  if (nyUnitsCache) return nyUnitsCache.slice();
+const NY_TICKETS = [
+  { id: "2027", name: "2027 新年兑换券", beforeMonth: "2027-01",
+    pool: ["蛮神心脏", "马角", "胎毛", "黄金釜", "月光核"], cap: 15, store: "fgo_ny2027_v1" },
+  { id: "2028", name: "2028 新年兑换券", beforeMonth: "2028-01",
+    pool: ["血泪", "黑兽脂", "胎毛", "咒兽胆石", "圣水"], cap: 15, store: "fgo_ny2028_v1" }
+];
+const NY_TICKET = NY_TICKETS[0]; // 兼容旧引用（2027 券）
+let nyUnitsCache = {};
+function nyTicketOf(id){
+  return NY_TICKETS.find(t => t.id === id) || NY_TICKETS[0];
+}
+function nyUnitsOf(t){
+  if (nyUnitsCache[t.id]) return nyUnitsCache[t.id].slice();
   const arr = [0, 0, 0, 0, 0];
   try {
-    const rec = JSON.parse(localStorage.getItem(NY_TICKET.store) || "null");
+    const rec = JSON.parse(localStorage.getItem(t.store) || "null");
     if (rec && Array.isArray(rec.units)) rec.units.slice(0, 5).forEach((n, i) => { arr[i] = Math.max(0, parseInt(n, 10) || 0); });
   } catch (e) {}
-  nyUnitsCache = arr;
+  nyUnitsCache[t.id] = arr;
   return arr.slice();
 }
-function nyUsed(){ return nyUnits().reduce((a, b) => a + b, 0); }
-function nyStore(units){
-  nyUnitsCache = units.slice(0, 5);
-  try { localStorage.setItem(NY_TICKET.store, JSON.stringify({ units: nyUnitsCache, updatedAt: (new Date()).toISOString() })); } catch (e) {}
+function nyUnits(id){ return nyUnitsOf(nyTicketOf(id)); }
+function nyUsed(id){ return nyUnits(id).reduce((a, b) => a + b, 0); }
+function nyCleanUnits(id, arr){
+  const t = nyTicketOf(id), u = [0, 0, 0, 0, 0];
+  let acc = 0;
+  if (Array.isArray(arr)) arr.slice(0, 5).forEach((n, i) => {
+    u[i] = Math.max(0, parseInt(n, 10) || 0);
+    const room = Math.max(0, t.cap - acc);
+    u[i] = Math.min(u[i], room);
+    acc += u[i];
+  });
+  return u;
+}
+function nyStore(id, units){
+  const t = nyTicketOf(id);
+  nyUnitsCache[t.id] = units.slice(0, 5);
+  try { localStorage.setItem(t.store, JSON.stringify({ units: nyUnitsCache[t.id], updatedAt: (new Date()).toISOString() })); } catch (e) {}
   EXCH_CACHE = null;
   try { recompute(); } catch (e) {}
 }
-function nySet(idx, val){
-  const units = nyUnits();
+function nySet(id, idx, val){
+  const t = nyTicketOf(id);
+  const units = nyUnitsOf(t);
   let others = 0;
   units.forEach((n, i) => { if (i !== idx) others += n; });
-  const room = Math.max(0, NY_TICKET.cap - others);
+  const room = Math.max(0, t.cap - others);
   let v = Math.max(0, parseInt(val, 10) || 0);
   const clipped = v > room;
   if (clipped) v = room;
   units[idx] = v;
-  nyStore(units);
+  nyStore(t.id, units);
   vRender();
-  if (clipped) showToast(NY_TICKET.name + "合计上限 " + NY_TICKET.cap + " 张；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
+  if (clipped) showToast(t.name + "合计上限 " + t.cap + " 张；其他材料已占 " + others + " 张，这里最多 " + room + " 张");
 }
-function nyClear(){ nyStore([0, 0, 0, 0, 0]); vRender(); }
+function nyClear(id){ nyStore(id, [0, 0, 0, 0, 0]); vRender(); }
 
 // 当月天数（用于素材交换券数量 = 当月天数 × 4 张/天）
 function monthDays(m){ const p = String(m).split("-").map(Number); return new Date(p[0], p[1], 0).getDate(); }
@@ -3964,11 +3986,13 @@ function ticketUnitsOf(rec){
   return c;
 }
 function addNewYearGain(add){
-  const units = nyUnits();
-  units.forEach((n, i) => {
-    if (!(n > 0)) return;
-    const iid = CHALDEA_ITEM_ID[NY_TICKET.pool[i]];
-    if (iid) add(iid, n);   // 新年券 1 张 = 1 个，不乘 4
+  NY_TICKETS.forEach(t => {
+    const units = nyUnitsOf(t);
+    units.forEach((n, i) => {
+      if (!(n > 0)) return;
+      const iid = CHALDEA_ITEM_ID[t.pool[i]];
+      if (iid) add(iid, n);   // 新年券 1 张 = 1 个，不乘 4
+    });
   });
 }
 function calcExchange(){
@@ -4739,7 +4763,7 @@ function openChaldeaConfirm(updates, missing, planNo, planNeeds, planAct){
   const needCount = Object.keys(planNeeds || {}).length;
   const list = Object.entries(rows).sort((a, b) => rankKey(a[0], rows) - rankKey(b[0], rows));
   let html = `<h3 class="fb-h">Chaldea 数据导入确认</h3>` +
-    `<div class="recog-hint" title="库存：数据文件 items；活动获取：启用活动保底材料 + 额外获取（customItems）+ 主线记录（mainStories 勾选的固定掉落/通关奖励）；网页已隐藏活动不再抓取；素材交换券：券页已排（含 2026 新年券）；需求：规划目标练度 − 当前练度；剩余 = 库存 + 活动 + 券 − 需求">` +
+    `<div class="recog-hint" title="库存：数据文件 items；活动获取：启用活动保底材料 + 额外获取（customItems）+ 主线记录（mainStories 勾选的固定掉落/通关奖励）；网页已隐藏活动不再抓取；素材交换券：券页已排（含各年新年券）；需求：规划目标练度 − 当前练度；剩余 = 库存 + 活动 + 券 − 需求">` +
     `已解析 <b>${updates.length}</b> 种库存` +
     (actCount ? `、活动获取 <b>${actCount}</b> 种` : "") +
     (needCount ? `、规划需求 <b>${needCount}</b> 种` : "") +
@@ -7581,8 +7605,11 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
-  { v: "1.10.127", date: "2027-01-01",
-    add: ["素材交换券池同步：日服 2027-01 券（2026-12-31 官方公告）的 5 项为 创生的真珠、收光体、马蹄铁、小剑、髓液，替换原按往年数据预填的占位"],
+  { v: "1.10.128", date: "2027-01-01",
+    add: [
+      "素材交换券池同步：日服 2027-01 券（2026-12-31 官方公告）的 5 项为 创生的真珠、收光体、马蹄铁、小剑、髓液，替换原按往年数据预填的占位",
+      "新增「2028 新年兑换券」卡片（对应日服 2027 お正月，国服 2028-01，排在国服 2028-01 月卡之前）：可兑换 血之泪石 / 黑兽脂 / 起源的胎毛 / 咒兽胆石 / 天命圣水，1 张换 1 个、合计上限 15 张；与原有「2027 新年兑换券」分别独立填写并共同计入素材产出，随券方案和全量文件导入/导出"
+    ],
     opt: [],
     fix: []
   },
@@ -8253,12 +8280,21 @@ function vRender(){
       : '本月（国服 ' + nowCN + '）的券池还没收录，暂时不能在这里排。';
   }
   const months = vMonths();
-  let html = "", tot = 0, totMonth = 0, nyDone = false;
+  let html = "", tot = 0, totMonth = 0;
   const per = {};
-  const nyU = nyUnits(), nyTot = nyU.reduce((a, b) => a + b, 0);
-  if (nyTot) { tot += nyTot; NY_TICKET.pool.forEach((m, i) => { if (nyU[i]) per[m] = (per[m] || 0) + nyU[i]; }); }
+  let nyTot = 0;
+  const nySums = {};
+  NY_TICKETS.forEach(t => {
+    const arr = nyUnitsOf(t), s = arr.reduce((a, b) => a + b, 0);
+    nySums[t.id] = s;
+    nyTot += s; tot += s;
+    if (s) t.pool.forEach((m, i) => { if (arr[i]) per[m] = (per[m] || 0) + arr[i]; });
+  });
+  const nyPlaced = {};
   months.forEach(cm => {
-    if (!nyDone && cm.slice(5) === "01") { html += nyCardHTML(); nyDone = true; }
+    NY_TICKETS.forEach(t => {
+      if (!nyPlaced[t.id] && t.beforeMonth === cm) { html += nyCardHTML(t.id); nyPlaced[t.id] = true; }
+    });
     const pool = vPoolOf(cm);
     const units = vUnitsOf(cm);
     const days = monthDays(cm), cap = days * 4;
@@ -8294,23 +8330,24 @@ function vRender(){
     }
     html += '</div>';
   });
-  if (!nyDone) html += nyCardHTML();
+  NY_TICKETS.forEach(t => { if (!nyPlaced[t.id]) html += nyCardHTML(t.id); });
   box.innerHTML = html;
   const mats = Object.keys(per).sort((a, b) => per[b] - per[a]);
   if (sum) {
+    const nyDetail = NY_TICKETS.map(t => t.id + '：' + (nySums[t.id] || 0)).join('，');
     sum.innerHTML = '共 <b>' + months.length + '</b> 个月 ＋ 新年券 · 已排 <b>' + tot + '</b> 张（月度 '
-      + vFT(totMonth / 4) + ' 天' + (nyTot ? ' ＋ 新年券 ' + nyTot + ' 个' : '') + '）'
+      + vFT(totMonth / 4) + ' 天' + (nyTot ? ' ＋ 新年券 ' + nyTot + ' 个（' + nyDetail + '）' : '') + '）'
       + (mats.length
           ? '<span>　｜　' + mats.slice(0, 6).map(m => dispName(m) + ' ' + per[m] + ' 张').join('，')
             + (mats.length > 6 ? '　等 ' + mats.length + ' 种' : '') + '</span>'
           : '<span>　｜　还没排任何兑换</span>');
   }
 }
-function nyCardHTML(){
-  const units = nyUnits();
+function nyCardHTML(id){
+  const t = nyTicketOf(id), units = nyUnitsOf(t);
   const used = units.reduce((a, b) => a + b, 0);
   let cols = "";
-  NY_TICKET.pool.forEach((mat, i) => {
+  t.pool.forEach((mat, i) => {
     const n = units[i] || 0;
     const info = bMatInfo(mat), meta = metaOf(mat), lack = info.remRaw < 0;
     cols += '<div class="vcol' + (n > 0 ? ' on' : '') + '">'
@@ -8318,29 +8355,30 @@ function nyCardHTML(){
       + (meta.img ? '<img src="' + bHiRes(meta.img) + '" data-fb="' + meta.img + '" data-hi="' + bHiOf(meta.img) + '" alt="" onerror="bImgFb(this)">' : '')
       + '<div class="dnums"><div class="inv">' + info.inv + '</div><div class="rem ' + (lack ? 'lack' : 'ok') + '">' + info.rem + '</div></div></div>'
       + '<div class="vnm">' + dispName(mat) + '</div>'
-      + '<input class="vnum" type="number" min="0" max="' + NY_TICKET.cap + '" step="1" value="' + n + '" '
-      + 'onchange="nySet(' + i + ',this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}" title="这张券换几个（1 张 = 1 个），五格合计不超过 ' + NY_TICKET.cap + '">'
-      + '<div class="vday vnyday" title="点开：材料图 / 库存 / 剩余，快捷加减" onclick="nyOpenQty(' + i + ')">' + (n ? n + ' 个' : '—') + '</div>'
+      + '<input class="vnum" type="number" min="0" max="' + t.cap + '" step="1" value="' + n + '" '
+      + 'onchange="nySet(\'' + t.id + '\',' + i + ',this.value)" onkeydown="if(event.key===\'Enter\'){this.blur();}" title="这张券换几个（1 张 = 1 个），五格合计不超过 ' + t.cap + '">'
+      + '<div class="vday vnyday" title="点开：材料图 / 库存 / 剩余，快捷加减" onclick="nyOpenQty(\'' + t.id + '\',' + i + ')">' + (n ? n + ' 个' : '—') + '</div>'
       + '</div>';
   });
   return '<div class="vmonth ny">'
-    + '<div class="vmhead"><b>' + NY_TICKET.name + '</b><span class="vnytag">跨年</span>'
-    + '<span class="vmbar">已排 <b>' + used + '</b>/' + NY_TICKET.cap + ' 张</span></div>'
-    + '<span class="vmsub">跨年特别券 · 1 张换 1 个 · 五种材料合计上限 ' + NY_TICKET.cap + ' 张</span>'
+    + '<div class="vmhead"><b>' + t.name + '</b><span class="vnytag">跨年</span>'
+    + '<span class="vmbar">已排 <b>' + used + '</b>/' + t.cap + ' 张</span></div>'
+    + '<span class="vmsub">跨年特别券 · 1 张换 1 个 · 五种材料合计上限 ' + t.cap + ' 张</span>'
     + '<div class="vcols">' + cols + '</div>'
-    + '<div class="vfoot"><span>新年券上限 ' + NY_TICKET.cap + ' 张（不分月份、没有天数）</span>'
-    + '<button class="vclr" onclick="nyClear()" title="把新年券已排的清空">清空</button></div>'
+    + '<div class="vfoot"><span>新年券上限 ' + t.cap + ' 张（不分月份、没有天数）</span>'
+    + '<button class="vclr" onclick="nyClear(\'' + t.id + '\')" title="把新年券已排的清空">清空</button></div>'
     + '</div>';
 }
 var _nyq = null;
-function nyOpenQty(idx){ _nyq = idx; nyQtyRender(); }
+function nyOpenQty(id, idx){ _nyq = { id: id, idx: idx }; nyQtyRender(); }
 function nyQtyInfo(){
-  const idx = _nyq, mat = NY_TICKET.pool[idx];
+  if (!_nyq) return null;
+  const t = nyTicketOf(_nyq.id), idx = _nyq.idx, mat = t.pool[idx];
   if (!mat) return null;
-  const units = nyUnits(), n = units[idx] || 0;
+  const units = nyUnitsOf(t), n = units[idx] || 0;
   let others = 0;
   units.forEach((x, i) => { if (i !== idx) others += x; });
-  return { idx: idx, mat: mat, n: n, others: others, room: Math.max(0, NY_TICKET.cap - others) };
+  return { id: t.id, name: t.name, cap: t.cap, idx: idx, mat: mat, n: n, others: others, room: Math.max(0, t.cap - others) };
 }
 function nyQtyRender(){
   const d = nyQtyInfo();
@@ -8359,17 +8397,17 @@ function nyQtyRender(){
     + '<button class="vq-minmax" onclick="nyQtyMax()" title="填满剩余额度">MAX</button>'
     + '</div>'
     + '<div class="vq-days">= ' + d.n + ' 个<span class="vq-tip">（新年券 1 张换 1 个，没有按天选）</span></div>'
-    + '<div class="vq-note">' + NY_TICKET.name + '：五种材料合计上限 ' + NY_TICKET.cap + ' 张'
+    + '<div class="vq-note">' + d.name + '：五种材料合计上限 ' + d.cap + ' 张'
     + (d.others ? '（其他材料已占 ' + d.others + ' 张，这里最多 ' + d.room + ' 张）' : "") + "</div>"
     + "</div>"
     + '<button class="cdedit-x" title="关闭" onclick="closeModal()">✕</button>',
     "cd-modal"
   );
 }
-function nyQtySet(val){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, val); nyQtyRender(); }
-function nyQtyStep(s){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.n + s); nyQtyRender(); }
-function nyQtyMin(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, 0); nyQtyRender(); }
-function nyQtyMax(){ const d = nyQtyInfo(); if (!d) return; nySet(d.idx, d.room); nyQtyRender(); }
+function nyQtySet(val){ const d = nyQtyInfo(); if (!d) return; nySet(d.id, d.idx, val); nyQtyRender(); }
+function nyQtyStep(s){ const d = nyQtyInfo(); if (!d) return; nySet(d.id, d.idx, d.n + s); nyQtyRender(); }
+function nyQtyMin(){ const d = nyQtyInfo(); if (!d) return; nySet(d.id, d.idx, 0); nyQtyRender(); }
+function nyQtyMax(){ const d = nyQtyInfo(); if (!d) return; nySet(d.id, d.idx, d.room); nyQtyRender(); }
 
 /* ===== 圣诞2026 交换券面板（80646 活动页·用户自定义掉落上方，样式同素材交换券 .vmonth）===== */
 function xsPanelHTML(){
@@ -8549,7 +8587,9 @@ function vTip(msg, title){
     + '<button class="mclose" onclick="closeModal()">知道了</button>');
 }
 function vPlanExport(){
-  const data = { app: "fgo-voucher-plan", ver: 3, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）；ny=2027新年券（1 张 = 1 个，上限 15）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {}, ny: nyUnits() };
+  const nyTickets = {};
+  NY_TICKETS.forEach(t => { nyTickets[t.id] = nyUnitsOf(t); });
+  const data = { app: "fgo-voucher-plan", ver: 4, unit: "ticket", note: "units=张数（本页真值），counts=折算天数（Chaldea 兼容）；ny=2027新年券旧字段（保留兼容）；nyTickets=各年新年券（1 张 = 1 个，每张上限 15）", exportedAt: (new Date()).toISOString(), tickets: importedTickets || {}, ny: nyUnitsOf(NY_TICKETS[0]), nyTickets: nyTickets };
   const txt = JSON.stringify(data, null, 2);
   const d = new Date();
   const name = "素材交换券方案_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
@@ -8584,12 +8624,13 @@ function vPlanImport(input){
       clean[k] = { units: u, counts: u.map(n => Math.round(n / 4)) };
     });
     importedTickets = clean;
-    if (Array.isArray(o.ny)) {
-      const ny = [0, 0, 0, 0, 0];
-      o.ny.slice(0, 5).forEach((n, i) => { ny[i] = Math.max(0, parseInt(n, 10) || 0); });
-      let acc = 0;
-      ny.forEach((n, i) => { const room = Math.max(0, NY_TICKET.cap - acc); ny[i] = Math.min(n, room); acc += ny[i]; });
-      nyStore(ny);
+    const nyt = o.nyTickets;
+    if (nyt && typeof nyt === "object") {
+      NY_TICKETS.forEach(t => {
+        if (Array.isArray(nyt[t.id])) nyStore(t.id, nyCleanUnits(t.id, nyt[t.id]));
+      });
+    } else if (Array.isArray(o.ny)) {
+      nyStore("2027", nyCleanUnits("2027", o.ny));
     }
     vSave();
     vRender();
@@ -9136,11 +9177,13 @@ function _dlJSON(txt, name, toastMsg){
 function bundleExport(){
   const st = getSettings();
   const d = new Date();
+  const nyTickets = {};
+  if (typeof NY_TICKETS !== "undefined") NY_TICKETS.forEach(t => { nyTickets[t.id] = nyUnitsOf(t); });
   const data = {
     app: "fgo-act-bundle", ver: 1, exportedAt: d.toISOString(),
     chaldea: _lastChaldeaData || null,
     actPlan: { runs: st.actRuns || {}, exchange: st.actExchange || [], tickets: importedTickets || null },
-    voucher: { tickets: importedTickets || {}, ny: (typeof nyUnits === "function" ? nyUnits() : null) },
+    voucher: { tickets: importedTickets || {}, ny: (typeof nyUnits === "function" ? nyUnits() : null), nyTickets: nyTickets },
     barter: { log: barterLog || {} }
   };
   const txt = JSON.stringify(data);
@@ -9251,12 +9294,12 @@ function applyBundle(){
         try { localStorage.setItem("fgo_tickets_v1", JSON.stringify(cleanTk)); } catch(e) {}
         EXCH_CACHE = null;
       }
-      if (Array.isArray(vc.ny)) {
-        const ny = [0, 0, 0, 0, 0];
-        vc.ny.slice(0, 5).forEach(function(n, i){ ny[i] = Math.max(0, parseInt(n, 10) || 0); });
-        let acc = 0;
-        ny.forEach(function(n, i){ const room = Math.max(0, NY_TICKET.cap - acc); ny[i] = Math.min(n, room); acc += ny[i]; });
-        nyStore(ny);
+      if (vc.nyTickets && typeof vc.nyTickets === "object") {
+        NY_TICKETS.forEach(function(t){
+          if (Array.isArray(vc.nyTickets[t.id])) nyStore(t.id, nyCleanUnits(t.id, vc.nyTickets[t.id]));
+        });
+      } else if (Array.isArray(vc.ny)) {
+        nyStore("2027", nyCleanUnits("2027", vc.ny));
       }
       if (Array.isArray(vc.xs)) {
         const xs = [0, 0, 0, 0, 0];
