@@ -1798,7 +1798,7 @@ function pickWhiteNode(id){
   rebuildGrid();
   recompute();
 }
-// 白纸本全部掉落材料（35 种，去重后按网页材料顺序排），每项带对应副本节点
+// 白纸本全部掉落材料（35 种，去重后按材料置换定向查询同款排序：常规→棋子→技能石，同类别按品质铜→银→金，再按材料顺序），每项带对应副本节点
 function whiteDropMaterials(){
   const seen = {}, out = [];
   WHITE_NODES.forEach(d => {
@@ -1808,7 +1808,7 @@ function whiteDropMaterials(){
       out.push({ key: m[0], rate: m[1], node: d });
     });
   });
-  out.sort((a, b) => (matOrd(a.key) - matOrd(b.key)) || dispName(a.key).localeCompare(dispName(b.key), "zh"));
+  out.sort((a, b) => (bCatRank(a.key) - bCatRank(b.key)) || (bRarRank(a.key) - bRarRank(b.key)) || (bSortIdx(a.key) - bSortIdx(b.key)));
   return out;
 }
 function openWhiteMatQuery(){
@@ -3124,7 +3124,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.130";
+const VERSION = "1.10.131";
 const BARTER_VERSION = "0.9";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -7777,6 +7777,13 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.131", date: "2027-01-01",
+    add: [],
+    opt: [
+      "白纸地球副本「查询材料」弹窗改为与材料置换定向查询相同的排序：常规材料 → 棋子 → 技能石，同类别按品质 铜 → 银 → 金，再按材料顺序"
+    ],
+    fix: []
+  },
   { v: "1.10.130", date: "2027-01-01",
     add: [
       "白纸地球副本新增「查询材料」按钮：弹出全部 35 种白纸本掉落材料（材料图标 + 名称 + 对应副本），点击任意材料自动切换到对应副本并高亮定位"
