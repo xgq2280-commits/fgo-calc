@@ -756,7 +756,7 @@
     display:flex; align-items:baseline; gap:10px; margin:26px 0 14px;
     border-bottom:1px solid var(--line); padding-bottom:10px;
   }
-  .actbanner h2{font-size:24px; color:var(--gold); letter-spacing:8px; margin:0;}
+  .actbanner h2{font-size:24px; color:var(--gold); letter-spacing:8px; margin:0; white-space:nowrap; flex:none;}
   .actbanner small{font-size:12px; color:var(--muted); letter-spacing:2px;}
   /* 活动标题最右：解除禁用按钮 */
   .actbanner button.re-enable{
@@ -780,6 +780,7 @@
     display:inline-flex; align-items:center; gap:5px;
   }
   .crown-chip .crown-icon{width:16px; height:16px; object-fit:contain; flex:none;}
+  .crown-chip.noicon{padding:3px 12px;}
   .crown-chip:hover{border-color:var(--gold); color:var(--gold);}
   .crown-chip.current{background:rgba(232,182,76,.15); border-color:var(--gold); color:var(--gold); font-weight:700;}
   .section{margin-top:28px;}
@@ -1732,6 +1733,50 @@ function switchRecipePool(dunId, i){
   recompute();
 }
 
+// ===== 白纸地球副本（消耗风暴罐，日服常驻自由关卡 19 个节点）=====
+// 副本掉落为每把期望：Atlas quest phase 1；默认 40AP，减半 20AP（网页按把数记录，不自动折算 AP）
+const WHITE_QUEST_IDS = {
+  "White-93040101": "93040101", "White-93040102": "93040102", "White-93040103": "93040103",
+  "White-93040104": "93040104", "White-93040105": "93040105", "White-94095301": "94095301",
+  "White-94086601": "94086601", "White-94086602": "94086602", "White-94089601": "94089601",
+  "White-94089602": "94089602", "White-94090702": "94090702", "White-94090701": "94090701",
+  "White-94093201": "94093201", "White-94093202": "94093202", "White-94095302": "94095302",
+  "White-94100501": "94100501", "White-94100502": "94100502", "White-94137201": "94137201",
+  "White-94137202": "94137202"
+};
+function whiteMats(list){ return list.map(m => [m[0], m[1], 0, false, 0, 0]); }
+const WHITE_NODES = [
+  { id: "White-93040101", qid: "93040101", tag: "冻土", name: "冻土的试炼", mats: whiteMats([["冰块",1.268],["火药",0.428]]) },
+  { id: "White-93040102", qid: "93040102", tag: "恶梦", name: "恶梦的南瓜", mats: whiteMats([["术之银棋",2.412]]) },
+  { id: "White-93040103", qid: "93040103", tag: "常夏休假", name: "常夏的休假", mats: whiteMats([["追忆的贝壳",1.282],["羽毛",0.242]]) },
+  { id: "White-93040104", qid: "93040104", tag: "荒野", name: "荒野的欢乐", mats: whiteMats([["量子",3.363]]) },
+  { id: "White-93040105", qid: "93040105", tag: "大堡礁", name: "大堡礁之卵", mats: whiteMats([["骑之辉石",1.611],["术之辉石",0.623],["杀之辉石",0.660],["狂之辉石",0.649]]) },
+  { id: "White-94095301", qid: "94095301", tag: "常夏展销", name: "常夏展销会场", mats: whiteMats([["书页",1.281],["英雄之证",0.434]]) },
+  { id: "White-94086601", qid: "94086601", tag: "残留", name: "残留的神话", mats: whiteMats([["极光钢",1.257],["戒指",0.274]]) },
+  { id: "White-94086602", qid: "94086602", tag: "海盗", name: "高贵的海盗", mats: whiteMats([["骑之银棋",2.397]]) },
+  { id: "White-94089601", qid: "94089601", tag: "举世", name: "举世之飞将军", mats: whiteMats([["核心",0.217],["铃铛",1.276]]) },
+  { id: "White-94089602", qid: "94089602", tag: "复苏", name: "复苏的远古浪漫", mats: whiteMats([["剑之辉石",0.826],["弓之辉石",0.841],["枪之辉石",1.830]]) },
+  { id: "White-94090702", qid: "94090702", tag: "王花", name: "于荒野萌芽的王之花", mats: whiteMats([["核桃",1.433]]) },
+  { id: "White-94090701", qid: "94090701", tag: "神秘", name: "神秘主义者与魂之故乡", mats: whiteMats([["封魔灯",1.000],["箭头",0.269],["愚者之锁",0.431]]) },
+  { id: "White-94093201", qid: "94093201", tag: "光之丝线", name: "光之丝线引导的迷宫", mats: whiteMats([["煌星",0.135],["银冠",1.294]]) },
+  { id: "White-94093202", qid: "94093202", tag: "久远", name: "久远的微笑", mats: whiteMats([["樱桃",2.314]]) },
+  { id: "White-94095302", qid: "94095302", tag: "女神像", name: "寻求女神像", mats: whiteMats([["狂之银棋",2.384]]) },
+  { id: "White-94100501", qid: "94100501", tag: "蛇龙", name: "蛇龙的恶作剧", mats: whiteMats([["龙之逆鳞",1.125],["蛇眼",1.087]]) },
+  { id: "White-94100502", qid: "94100502", tag: "黄金都市", name: "复活的黄金都市", mats: whiteMats([["弓之银棋",2.414]]) },
+  { id: "White-94137201", qid: "94137201", tag: "赏金", name: "赏金猎人数光年", mats: whiteMats([["魔方体",1.265],["无间齿轮",0.277]]) },
+  { id: "White-94137202", qid: "94137202", tag: "月光", name: "月光矿区", mats: whiteMats([["月光核",1.130],["八连双晶",0.275]]) }
+];
+function whiteNodeOf(id){ return WHITE_NODES.find(d => d.id === id) || WHITE_NODES[0]; }
+function pickWhiteNode(id){
+  const d = whiteNodeOf(id);
+  const st = getSettings();
+  st.whiteNode = d.id;
+  try { localStorage.setItem(SET_KEY, JSON.stringify(st)); } catch(e){}
+  applyActUI();
+  rebuildGrid();
+  recompute();
+}
+
 // 冠位研鑽戦〔Caster〕Ⅶ（Atlas quest 94151207，推荐Lv 100★★★，40AP）：最终物资补给作战(80586) 的玩家实际刷取副本
 // 掉落含魔芒石（无限池抽取货币，每把≈64.8个）；冠位戴冠战术阶页展示同一副本但去掉魔芒石
 const CROWN_CAST_MATS = [
@@ -2141,6 +2186,7 @@ function activeDungeons(){
   if (cur === "80637") return NAME_DAI_DUNGEONS; // 冠位名代战（迎击战Ⅶ，掉率待抓）
   if (cur === "80639") return PUNI_DUNGEONS; // 真冬的水着特别篇（6 种敌人 90+++ 周回）
   if (cur === "80646") return DUNGEONS_80646; // 圣诞2026 无限池（自由本掉率待补 + 每箱奖励）
+  if (cur === "white") return [whiteNodeOf(st.whiteNode)]; // 白纸地球副本：标题标签切换 19 个节点
   // 冠位戴冠战：术/剑/狂/弓/枪/骑/杀 已配置（CROWN_*_DUNGEONS）；ExtraⅠ=火/地Ⅶ、ExtraⅡ=風/水Ⅶ 各 2 副本
   if (cur === "coronation") {
     const cc = st.coronationClass || "saber";
@@ -2181,9 +2227,16 @@ const CROWN_QUEST_IDS = {
 function allCrownDungeons(){
   return [].concat(CROWN_SABER_DUNGEONS, CROWN_ARCHER_DUNGEONS, CROWN_LANCER_DUNGEONS, CROWN_RIDER_DUNGEONS,
     CROWN_ASSASSIN_DUNGEONS, CROWN_BERSERKER_DUNGEONS, CROWN_CAST_DUNGEONS_NO_MANA,
-    CROWN_EXTRA1_DUNGEONS, CROWN_EXTRA2_DUNGEONS, NAME_DAI_DUNGEONS);
+    CROWN_EXTRA1_DUNGEONS, CROWN_EXTRA2_DUNGEONS, NAME_DAI_DUNGEONS, WHITE_NODES);
+}
+// 某副本所属活动分组（抓包 / 已刷 / 计划读取共用）
+function dungeonAidOf(d){
+  if (d.id === "NameDai-7") return "80637";
+  if (WHITE_QUEST_IDS[d.id]) return "white";
+  return "coronation";
 }
 function crownQuestIdOf(d, vi){
+  if (WHITE_QUEST_IDS[d.id]) return WHITE_QUEST_IDS[d.id];
   const v = CROWN_QUEST_IDS[d.id];
   if (!v) return null;
   return Array.isArray(v) ? (v[vi | 0] || null) : v;
@@ -2243,7 +2296,7 @@ function crownRebase(d){
 function crownPlanOf(d){
   try {
     const st = getSettings();
-    const aid = (d.id === "NameDai-7") ? "80637" : "coronation";
+    const aid = dungeonAidOf(d);
     const ar = (st.actRuns || {})[actRunGroup(aid, d.id)] || {};
     const v = ar[d.id];
     return (v !== undefined && isFinite(v) && v > 0) ? v : 0;
@@ -2317,7 +2370,7 @@ function pickPacket(){
     '<div class="tutor-head">游戏抓包 → 副本已刷次数</div>' +
     '<ul class="tutor-list">' +
     '<li>需要抓到游戏的 <b>/login</b> 响应（里面要有 <b>userQuest</b> 表），抓包工具导出的 <b>.php / .json / .txt</b> 都认</li>' +
-    '<li>读取每个副本的<b>通关次数</b>（游戏里显示的那个数），用于回填戴冠战卡片的「已刷」</li>' +
+    '<li>读取每个副本的<b>通关次数</b>（游戏里显示的那个数），用于回填戴冠战 / 白纸地球副本卡片的「已刷」</li>' +
     '<li>先给你看预览（<b>已刷 / 起点 / 计划 / 还差</b>），确认之后才会写入</li>' +
     '<li>起点 = 你开始执行这份计划时的已刷；规划前刷的那批默认算规划外</li>' +
     '</ul>' +
@@ -2378,7 +2431,7 @@ function openPacketConfirm(){
   if (!P) return;
   const rows = [];
   allCrownDungeons().forEach(d => {
-    const aid = (d.id === "NameDai-7") ? "80637" : "coronation";
+    const aid = dungeonAidOf(d);
     const cnt = (d.variants && d.variants.length > 1) ? d.variants.length : 1;
     for (let vi = 0; vi < cnt; vi++) {
       const qid = crownQuestIdOf(d, vi);
@@ -2502,6 +2555,47 @@ function applyPacketText(raw){
   pendingPacket = { at: at, n: list.length, map: map, s: Object.keys(map).map(k => k + ":" + map[k].c + ":" + map[k].t).join("|") };
   openPacketConfirm();
   confirmPacket();
+}
+// 把已存的抓包次数批量回填到戴冠战 + 白纸地球副本的「已刷」记录；已有记录沿用原起点，新记录以本次已刷为起点
+function applyPacketCountsToDone(pk){
+  if (!pk || typeof pk.s !== "string") return 0;
+  const map = {};
+  pk.s.split("|").forEach(pair => {
+    if (!pair) return;
+    const p = pair.split(":");
+    if (p.length >= 2 && p[0]) map[p[0]] = parseInt(p[1], 10) || 0;
+  });
+  let cnt = 0;
+  allCrownDungeons().forEach(d => {
+    const cntV = (d.variants && d.variants.length > 1) ? d.variants.length : 1;
+    for (let vi = 0; vi < cntV; vi++) {
+      const qid = crownQuestIdOf(d, vi);
+      if (!qid) continue;
+      const key = crownKeyOf(d, vi);
+      const cur = Object.prototype.hasOwnProperty.call(map, qid) ? map[qid] : 0;
+      const old = crownRecOf(key);
+      const base = old ? ((old.base === undefined || old.base === null) ? Math.max(0, old.n || 0) : Math.max(0, old.base)) : cur;
+      crownDonePut(key, cur, pk.at || 0, "packet", base);
+      cnt++;
+    }
+  });
+  return cnt;
+}
+// 合并全量文件里的已刷记录（只覆盖文件中出现的 key，不删除本机其他记录）
+function mergeDoneRecords(doneObj){
+  if (!doneObj || typeof doneObj !== "object") return 0;
+  const m = crownDoneLoad();
+  let cnt = 0;
+  Object.keys(doneObj).forEach(key => {
+    const r = doneObj[key];
+    if (!r || typeof r !== "object") return;
+    const n = Math.max(0, parseInt(r.n, 10) || 0);
+    const base = (r.base !== undefined && r.base !== null) ? Math.max(0, parseInt(r.base, 10) || 0) : n;
+    m[key] = { n: n, base: base, at: parseInt(r.at, 10) || 0, src: r.src === "packet" ? "packet" : "manual" };
+    cnt++;
+  });
+  try { localStorage.setItem(CROWN_DONE_KEY, JSON.stringify(m)); } catch(e){}
+  return cnt;
 }
 
 // 卡片头部的「已刷 / 进度 / 还差」行（只有配了 questId 的戴冠战副本才出现）
@@ -2965,7 +3059,7 @@ const MAT_QUALITY = {
   "血泪": 2, "圣水": 2, "黑兽脂": 2, "羽毛": 1, "黄金釜": 2, "混沌爪": 2
 };
 // 版本号：每次功能/修复完成后递增（vX.Y.Z）
-const VERSION = "1.10.128";
+const VERSION = "1.10.129";
 const BARTER_VERSION = "0.9";   // 材料置换独立版本号，与活动规划互不影响
 // 材料置换更新记录：本地多轮迭代在同步云端时合并成 1 条（规则见 工作交接.md §10），云端历史只多这一条
 const BARTER_UPDATES = [
@@ -5337,6 +5431,7 @@ function sortPillar(card, d, col){
 // 隐藏：终章 final（终章柱子战已结束，2026-12-29 从列表移除）——DUNGEONS / raidBoard 数据与历史 actRuns["final"]、
 //   stocks["final"] 均保留但不再参与计算；复刻时把 {id:"final",name:"终章"} 加回本数组即可恢复
 const ACTIVITIES = [
+  {id: "white", name: "白纸地球副本"},
   {id: "coronation", name: "冠位戴冠战"},
   {id: "80608", name: "剽灭十字前线 安条克"},
   {id: "80614", name: "迦勒底南海大决战"},
@@ -5851,6 +5946,7 @@ function actDungeons(aid){
   if (aid === "80637") return NAME_DAI_DUNGEONS;
   if (aid === "80639") return PUNI_DUNGEONS;
   if (aid === "80646") return DUNGEONS_80646; // 圣诞2026 无限池（自由本 + 无限池卡片）
+  if (aid === "white") return WHITE_NODES;
   if (aid === "coronation") {
     // 冠位戴冠战：产出按全部职阶合并计算（切换职阶只影响卡片展示，不再让产出随当前职阶丢失）
     // 各职阶副本 id 唯一；Extra 的火/地双变种共用同一 id，按 id 去重（runs 共享）
@@ -6208,7 +6304,7 @@ function applyActUI(){
   if (title) title.textContent = act ? act.name : cur;
   // 副标题：80586=无限池活动（重点产出在无限池）；80614=材料无限制兑换（南海大决战新活动形式）；其余显示柱子战规划
   const sub = document.getElementById("actSubtitle");
-  if (sub) sub.textContent = cur === "80586" ? "无限池刷取规划" : (cur === "80608" ? "90+++ 无限刷取" : (cur === "80614" ? "材料无限制兑换" : (cur === "80637" ? "冠位名代战刷取规划" : (cur === "80639" ? "活动周回刷取规划" : (cur === "80646" ? "无限池刷取规划" : "柱子战刷取规划")))));
+  if (sub) sub.textContent = cur === "white" ? "白纸本刷取规划（消耗风暴罐）" : (cur === "80586" ? "无限池刷取规划" : (cur === "80608" ? "90+++ 无限刷取" : (cur === "80614" ? "材料无限制兑换" : (cur === "80637" ? "冠位名代战刷取规划" : (cur === "80639" ? "活动周回刷取规划" : (cur === "80646" ? "无限池刷取规划" : "柱子战刷取规划"))))));
   // 柱子剩余数量板块：仅终章显示（8 根柱子手动填写剩余/总量）
   const raidSec = document.getElementById("raidSection");
   if (raidSec) {
@@ -6272,17 +6368,25 @@ function applyActUI(){
       });
     }
   }
-  // 冠位戴冠战：标题后显示职阶标签组
+  // 标题后的副本标签：冠位戴冠战=职阶；白纸地球副本=19 个节点
   const pick = document.getElementById("crownPick");
   if (pick) {
+    const chips = document.getElementById("crownChips");
     if (cur === "coronation") {
       const cc = s.coronationClass || CORONATION_CLASSES[0].id;
       pick.style.display = "";
-      const chips = document.getElementById("crownChips");
       if (chips) {
         chips.innerHTML = CORONATION_CLASSES.map(c =>
           `<span class="crown-chip ${c.id === cc ? "current" : ""}" onclick="pickCrownClass('${c.id}')">` +
           `<img class="crown-icon" src="${c.icon}" alt="" onerror="this.remove()">${c.name}</span>`
+        ).join("");
+      }
+    } else if (cur === "white") {
+      const wid = whiteNodeOf(s.whiteNode).id;
+      pick.style.display = "";
+      if (chips) {
+        chips.innerHTML = WHITE_NODES.map(d =>
+          `<span class="crown-chip noicon ${d.id === wid ? "current" : ""}" title="${d.name}（任务 ${d.qid}）" onclick="pickWhiteNode('${d.id}')">${d.tag}</span>`
         ).join("");
       }
     } else {
@@ -7605,6 +7709,16 @@ function openAuthor(){
 // ===== 版本更新记录（每次「发布版」功能更新追加一条；仅同步柱子剩余数量不写公告）=====
 // 每条分三类：add 新增 / opt 优化 / fix 修复
 const UPDATES = [
+  { v: "1.10.129", date: "2027-01-01",
+    add: [
+      "新增「白纸地球副本」活动（排在冠位戴冠战之上）：标题后 19 个节点标签切换（冻土 / 恶梦 / 常夏休假 / 荒野 / 大堡礁 / 常夏展销 / 残留 / 海盗 / 举世 / 复苏 / 王花 / 神秘 / 光之丝线 / 久远 / 女神像 / 蛇龙 / 黄金都市 / 赏金 / 月光），卡片含每把期望掉落、刷取次数与「已刷」行",
+      "全量文件新增 packet / done 段：导出时带上当前抓包次数与已刷记录；导入全量文件时自动写入抓包次数并回填戴冠战与白纸地球副本的「已刷」（已有记录沿用原起点，新记录以本次已刷为起点）"
+    ],
+    opt: [
+      "抓包导入预览现在同时列出冠位戴冠战与白纸地球副本，可按活动分别勾选写入；戴冠战原有的独立抓包导入已刷功能保持不变，并随全量文件导入自动生效"
+    ],
+    fix: []
+  },
   { v: "1.10.128", date: "2027-01-01",
     add: [
       "素材交换券池同步：日服 2027-01 券（2026-12-31 官方公告）的 5 项为 创生的真珠、收光体、马蹄铁、小剑、髓液，替换原按往年数据预填的占位",
@@ -9105,7 +9219,7 @@ const IMPORT_ITEMS = [
   { k:"actPlan", t:"活动规划方案",         d:"各活动各副本的刷取次数 + 券规划（「导出」→ 活动规划方案 生成）", file:"actPlanFile" },
   { k:"voucher", t:"素材交换券方案",       d:"每月「5 选 1」的张数（「导出券方案」生成）", file:"vPlanFile" },
   { k:"barter",  t:"材料置换方案",         d:"每天每组换几次（「导出方案」生成）", file:"bPlanFile" },
-  { k:"packet",  t:"抓包通关次数",         d:"游戏 /login 响应文件，回填戴冠战卡片的「已刷」次数", file:"packetInput" },
+  { k:"packet",  t:"抓包通关次数",         d:"游戏 /login 响应文件，回填戴冠战 / 白纸地球副本卡片的「已刷」次数", file:"packetInput" },
   { k:"shots",   t:"库存截图识别",         d:"持有道具一览截图，识别材料库存（可多选）", file:"shotInput" }
 ];
 function bindImpPick(){
@@ -9179,12 +9293,16 @@ function bundleExport(){
   const d = new Date();
   const nyTickets = {};
   if (typeof NY_TICKETS !== "undefined") NY_TICKETS.forEach(t => { nyTickets[t.id] = nyUnitsOf(t); });
+  let packet = null;
+  try { packet = JSON.parse(localStorage.getItem(PACKET_KEY) || "null"); } catch(e) { packet = null; }
   const data = {
     app: "fgo-act-bundle", ver: 1, exportedAt: d.toISOString(),
     chaldea: _lastChaldeaData || null,
     actPlan: { runs: st.actRuns || {}, exchange: st.actExchange || [], tickets: importedTickets || null },
     voucher: { tickets: importedTickets || {}, ny: (typeof nyUnits === "function" ? nyUnits() : null), nyTickets: nyTickets },
-    barter: { log: barterLog || {} }
+    barter: { log: barterLog || {} },
+    packet: (packet && typeof packet.s === "string") ? packet : null,
+    done: crownDoneLoad()
   };
   const txt = JSON.stringify(data);
   const name = "全量数据_" + d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0") + ".json";
@@ -9213,9 +9331,10 @@ function onBundleFile(ev){
     });
     const tkMonths = Object.keys(vc.tickets || ap.tickets || {}).length;
     const bPairs = Object.keys(bt.log || {}).length;
+    const hasPk = !!(o.packet && typeof o.packet.s === "string");
     const when = o.exportedAt ? String(o.exportedAt).replace("T", " ").replace("Z", "").slice(0, 19) : "未记录";
     openModal('<h3 class="fb-h">导入全量文件</h3>'
-      + '<div class="bplan-info">账号数据 <b>' + (o.chaldea ? "有" : "无") + '</b> · 规划 <b>' + runs + '</b> 次 · 券 <b>' + tkMonths + '</b> 个月 · 置换 <b>' + bPairs + '</b> 条</div>'
+      + '<div class="bplan-info">账号数据 <b>' + (o.chaldea ? "有" : "无") + '</b> · 规划 <b>' + runs + '</b> 次 · 券 <b>' + tkMonths + '</b> 个月 · 置换 <b>' + bPairs + '</b> 条 · 抓包 <b>' + (hasPk ? "有" : "无") + '</b></div>'
       + (o.chaldea ? "" : '<div class="bplan-info bplan-warn">这份文件不含账号数据，导入后库存仍是本机的旧值</div>')
       + '<p class="fb-tip">文件导出时间 ' + when + '。应用后会<b>整体覆盖</b>本机的库存、刷取次数、券与置换记录，然后自动刷新。</p>'
       + '<div class="modal-btns"><button class="mclose" onclick="closeModal()">取消</button>'
@@ -9262,6 +9381,14 @@ function applyBundle(){
         REDUND = rd;
         try { localStorage.setItem(REDUND_KEY, JSON.stringify(rd)); } catch(e) {}
       }
+      // 抓包次数：全量文件带了 packet 时自动写入，并回填戴冠战 / 白纸地球副本的「已刷」
+      if (o.packet && typeof o.packet.s === "string") {
+        const pk = { at: parseInt(o.packet.at, 10) || 0, n: parseInt(o.packet.n, 10) || 0, s: o.packet.s };
+        try { localStorage.setItem(PACKET_KEY, JSON.stringify(pk)); } catch(e) {}
+        PACKET_DATA = null;
+        applyPacketCountsToDone(pk);
+      }
+      if (o.done && typeof o.done === "object") mergeDoneRecords(o.done);
       const st = getSettings();
       const ap = o.actPlan || {}, vc = o.voucher || {};
       if (ap.runs && typeof ap.runs === "object") {
